@@ -13,6 +13,8 @@
 
 **Sürüm kararı.** Web uygulaması ve API, Node.js 24 ve SQLite ile tek süreçte sunuluyor. Mesajlar ve bildirimler sayfa açıkken aralıklı güncelleniyor. Sosyal veriler sunucuya, Academy’nin kişisel kayıtları cihazdaki IndexedDB’ye yazılıyor. Bu sürüm yerel test için uygun. Genel yayın ve mağaza aşaması [dağıtım](DEPLOYMENT.md), [güvenlik](SECURITY_CHECKLIST.md) ve [açık işler](KNOWN_ISSUES.md) dosyalarındaki kontrolleri gerektiriyor.
 
+**Devam noktası.** Ücretsiz, kalıcı diskli bir özel test ortamını doğrula. Üretim yedek ve geri yükleme provasından önce hesap silme talebini sonuçlandırma ve destek sürecini tamamla. Ardından mobil uygulamanın HTTPS topluluk oturumunu fiziksel Android ve iOS cihazlarında doğrula.
+
 ## Önceki sürüm
 
 **2.2.0 · 3 Aralık 2026**

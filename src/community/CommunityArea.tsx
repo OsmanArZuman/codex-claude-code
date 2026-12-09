@@ -90,8 +90,11 @@ function Auth({ registration, accept }: { registration: Session['registration'];
     <section className="community-gate card article">
       <span className="tile violet"><Users size={23} /></span><h1>Agent Academy Topluluğu</h1>
       <p>Başka öğrencilerle teknik soruları tartış, kod paylaş ve bir klanla birlikte çalış.</p>
-      <p><LockKeyhole size={16} /> Eğitim notların ve sınav cevapların cihazında saklanır. Profilinde yalnızca seçtiğin öğrenme özetini paylaşabilirsin.</p>
-      <a href="#/kutuphane" className="text-link">Hesapsız dersleri aç <ArrowRight size={16} /></a>
+      <p><LockKeyhole size={16} /> Eğitim notların ve sınav cevapların cihazında, topluluk etkileşimlerin sunucuda saklanır.</p>
+      <div className="toolbar">
+        <a href="#/kutuphane" className="text-link">Hesapsız dersleri aç <ArrowRight size={16} /></a>
+        <a href="#/gizlilik" className="text-link">Gizlilik ve veriler</a>
+      </div>
     </section>
     <form className="card article form" onSubmit={submit}>
       <h2>{registering ? 'Hesap oluştur' : 'Topluluğa giriş yap'}</h2>

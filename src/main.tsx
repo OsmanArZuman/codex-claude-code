@@ -99,7 +99,10 @@ function App() {
         const active = current?.[0] === href || (communityPage && href === '/topluluk') || (page === 'ders' && href === '/kutuphane')
         return <a key={href} href={'#' + href} className={active ? 'active' : undefined} aria-current={path === href ? 'page' : undefined} onClick={() => setMenu(false)}><Icon size={19} /><span>{label}</span></a>
       })}</nav>
-      <div className="sidebar-foot"><span className="local-dot" /><span>{native ? 'Cihazda saklanır' : 'Tarayıcıda saklanır'}<small>{native ? 'Bu uygulamanın yerel kaydı' : 'Bu cihaz ve tarayıcı profili'}</small></span></div>
+      <div className="sidebar-foot">{communityPage
+        ? <a className="text-link" href="#/gizlilik">Topluluk gizliliği</a>
+        : <><span className="local-dot" /><span>{native ? 'Cihazda saklanır' : 'Tarayıcıda saklanır'}<small>{native ? 'Bu uygulamanın yerel kaydı' : 'Bu cihaz ve tarayıcı profili'}</small></span></>}
+      </div>
     </aside>
     {menuOpen && <button className="menu-overlay" onClick={() => setMenu(false)} aria-label="Menüyü kapat" />}
     <div className="workspace">
@@ -326,7 +329,7 @@ function Backup({ data, save, restore, eraseData, offline, writing }: {
       {message && <p className={invalid ? 'notice error' : 'notice'} role={invalid ? 'alert' : 'status'}>{message}</p>}
     </div>
     <div className="card article"><h2>Gizlilik ve veri kontrolü</h2>
-      <a className="text-link" href="#/gizlilik">Gizlilik ve yerel veriler <ArrowRight size={16} /></a>
+      <a className="text-link" href="#/gizlilik">Gizlilik ve veriler <ArrowRight size={16} /></a>
       {erase ? <div className="notice">
         <p>Bu profildeki ders ilerlemesi, sınavlar ve notlar silinecek. Gerekirse önce JSON yedeği al.</p>
         <div className="toolbar"><button className="button danger" disabled={writing} onClick={async () => {

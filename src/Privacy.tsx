@@ -1,6 +1,6 @@
 export function Privacy() {
   return <>
-    <div className="page-heading"><h1>Gizlilik ve yerel veriler</h1><p>Agent Academy · Özel test sürümü</p></div>
+    <div className="page-heading"><h1>Gizlilik ve veriler</h1><p>Agent Academy · Özel test sürümü</p></div>
     <div className="card article">
       <h2>Cihazındaki Academy kayıtları</h2>
       <p>İlerleme, sınav cevapları, uygulama sonuçları, ayarlar ve notlar tarayıcı profilinde ya da kurulu uygulamada saklanır. Cihazlar arasında otomatik eşitleme yapılmaz. Topluluk profilinde görünmesini istersen tamamlanan ders sayısını ve tamamladığın en yüksek seviyeyi ayrıca paylaşabilirsin. Hesap ayarlarından bu özeti kaldırabilirsin.</p>

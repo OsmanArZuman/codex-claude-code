@@ -59,6 +59,9 @@ test('tarayıcıda kayıt, takip, gönderi ve yorum çalışır; Academy çevrim
   const { post } = await peerPost.json()
 
   await page.goto(origin + '/#/topluluk')
+  await page.getByRole('link', { name: 'Gizlilik ve veriler', exact: true }).click()
+  await page.getByRole('heading', { level: 1, name: 'Gizlilik ve veriler', exact: true }).waitFor()
+  await page.goBack()
   await button(page, 'Hesap oluştur').first().click()
   await field(page, 'Kullanıcı adı').fill('qa_browser')
   await field(page, 'Görünen ad').fill('QA Çevrimiçi Üye')
