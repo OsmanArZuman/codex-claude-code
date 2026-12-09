@@ -1,0 +1,23 @@
+Agent Academy · Seviye 2 · Temel Kullanıcı
+Pull request kapsamını incele
+Özgün Türkçe sessiz anlatım. Örnekler öğretim amacıyla kurgulanmıştır.
+
+00:00–00:10  Görev kapsamını yaz
+Dokümantasyondaki kurulum adımı değişecek. Uygulama davranışı korunacak.
+İzin verilen dosya: README.md
+Beklenti: Yeni kurulum adımı
+
+00:10–00:20  Değişen dosyaları gör
+Dosya listesi iki değişiklik gösteriyor. Her satırı görev kapsamıyla eşleştir.
+M README.md
+M src/settings.ts
+
+00:20–00:30  Farkı sorgula
+README beklenen fark. Ayarlar dosyasının değişmesi için ayrı gerekçe gerekir.
+Kapsama uygun: README.md
+Ayrı inceleme: src/settings.ts
+
+00:30–00:40  İnceleme notu bırak
+Kapsam dışı farkı işaretle. Yeniden incelemeden önce hangi kanıtı beklediğini yaz.
+Beklenen: README farkı ve önizleme
+Test sonucu bilinmiyor: Bekliyor

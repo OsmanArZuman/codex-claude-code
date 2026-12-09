@@ -1,0 +1,22 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:10.000
+Dokümantasyondaki kurulum adımı değişecek.
+Uygulama davranışı korunacak.
+
+2
+00:00:10.000 --> 00:00:20.000
+Dosya listesi iki değişiklik gösteriyor. Her
+satırı görev kapsamıyla eşleştir.
+
+3
+00:00:20.000 --> 00:00:30.000
+README beklenen fark. Ayarlar dosyasının
+değişmesi için ayrı gerekçe gerekir.
+
+4
+00:00:30.000 --> 00:00:40.000
+Kapsam dışı farkı işaretle. Yeniden
+incelemeden önce hangi kanıtı beklediğini
+yaz.

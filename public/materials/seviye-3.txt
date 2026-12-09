@@ -1,0 +1,23 @@
+Agent Academy · Seviye 3 · İleri Kullanıcı
+Regresyonu test kanıtıyla yakala
+Özgün Türkçe sessiz anlatım. Örnekler öğretim amacıyla kurgulanmıştır.
+
+00:00–00:10  Hatayı yeniden üret
+Sepette 40 TL değerindeki üründen iki adet var. İlk gözlemi not et.
+Gözlenen toplam: 40 TL
+Beklenen toplam: 80 TL
+
+00:10–00:20  Nedeni okumaya çalış
+Fark, adet değerinin toplam hesabına nasıl katıldığını gösteriyor.
+- toplam = fiyat
++ toplam = adet * fiyat
+
+00:20–00:30  Önce ve sonra aynı test
+Aynı veriyle testi iki sürümde de çalıştır. Hedef hata eski sürümde görünmeli.
+2 × 40 TL → beklenen 80 TL
+Önce: 40 TL  /  Sonra: 80 TL
+
+00:30–00:40  Eski davranışı doğrula
+Bir adet ve boş sepet durumunu da sına. Sonucu kanıtıyla birlikte kaydet.
+1 × 40 TL → 40 TL
+0 ürün → 0 TL

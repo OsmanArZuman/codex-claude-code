@@ -1,0 +1,23 @@
+Agent Academy · Seviye 4 · Uzmanlaşma
+Yarım kalan güncellemeyi denetle
+Özgün Türkçe sessiz anlatım. Örnekler öğretim amacıyla kurgulanmıştır.
+
+00:00–00:10  Başlangıç kaydını belirle
+Örnek profilde çalışan v1 paketi ve iki kayıt var. Yenileme sonrasında bunları ara.
+Paket: v1 hazır
+Kayıtlar: n1 ve q17
+
+00:10–00:20  İndirmeyi kontrollü kes
+v2 hazırlanırken ağ kesiliyor. Çalışan paketin ve kayıtların korunması gerekiyor.
+Durum: v2 eksik
+Beklenti: v1 hâlâ açılır
+
+00:20–00:30  İki kanıtı ayrı kaydet
+Ders ekranını yeniden aç. Ardından not ve quiz kayıtlarını kimlikleriyle doğrula.
+Paket kontrolü: v1 açıldı
+Veri kontrolü: n1 ve q17 duruyor
+
+00:30–00:40  Yayın kapısını uygula
+Paket veya veri kontrolü başarısızsa yayını durdur. Çalışan sürümü koru.
+Açık koşul: v1 erişimi
+Açık koşul: n1 ve q17 eşleşiyor

@@ -1,0 +1,24 @@
+Agent Academy · Seviye 1 · Başlangıç
+Sayaç farkını oku ve sına
+Özgün Türkçe sessiz anlatım. Örnekler öğretim amacıyla kurgulanmıştır.
+
+00:00–00:10  Hata nasıl görünür?
+Sayaç sıfırdan başlıyor. İlk tıklamada bir artması gerekirken iki artıyor.
+Başlangıç: 0
+İlk tıklama: 2
+Beklenen: 1
+
+00:10–00:20  İsteği daralt
+Ajanın değiştireceği davranışı ve koruması gereken özelliği yaz.
+Hedef: Artırma birer birer olsun.
+Sınır: Sıfırlama davranışı kalsın.
+
+00:20–00:30  Farkı oku
+Eksi satır eski ifadeyi, artı satır yeni ifadeyi gösterir.
+- count += 2
++ count += 1
+
+00:30–00:40  İki davranışı sına
+Sayacı iki kez artır, sonra sıfırla. Gözlediğin değerleri sırayla kaydet.
+Beklenen: 0 → 1 → 2 → 0
+Uygulama: Bu diziyi kendi notuna yaz.
