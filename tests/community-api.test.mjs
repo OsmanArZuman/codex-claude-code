@@ -284,6 +284,56 @@ test('davetli kayıt ve örnek hesaptaki oturum iptali', async t => {
   assert.equal((await write(accountClient, '/auth/login', { username: fields.username, password })).status, 401)
 })
 
+test('hesap kapatma tüm oturumları iptal eder ve talep yalnızca yöneticiye görünür', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'academy-deactivation-'))
+  const databasePath = join(directory, 'community.sqlite')
+  let app
+  t.after(async () => {
+    await app?.close()
+    await rm(directory, { recursive: true, force: true })
+  })
+  app = await fixture(t, databasePath)
+  const requester = app.client()
+  const otherDevice = app.client()
+  const admin = app.client()
+  const moderator = app.client()
+  const member = app.client()
+  const username = 'qa_closure_requester'
+  const login = { username, password }
+  await register(requester, username)
+  await register(admin, 'qa_closure_admin')
+  await register(moderator, 'qa_closure_moderator')
+  await register(member, 'qa_closure_member')
+  const db = openDatabase(databasePath)
+  try {
+    db.prepare('UPDATE users SET role=? WHERE username=?').run('admin', 'qa_closure_admin')
+    db.prepare('UPDATE users SET role=? WHERE username=?').run('moderator', 'qa_closure_moderator')
+  } finally { db.close() }
+
+  await successful(write(otherDevice, '/auth/login', login))
+  assert.deepEqual((await successful(admin.request('/moderation'))).requests, [])
+  assert.equal((await write(requester, '/me/deactivation', { password: 'wrong-password' })).status, 401)
+  assert.deepEqual((await successful(admin.request('/moderation'))).requests, [])
+  assert.deepEqual(await successful(write(requester, '/me/deactivation', { password })), { ok:true })
+  for (const device of [requester, otherDevice]) {
+    assert.equal((await successful(device.request('/me'))).account, null)
+    assert.equal((await device.request('/moderation')).status, 401)
+  }
+  assert.equal((await write(otherDevice, '/auth/login', login)).status, 401)
+  assert.equal((await member.request('/people/' + username)).status, 404)
+  assert.equal((await member.request('/moderation')).status, 403)
+  assert.deepEqual((await successful(moderator.request('/moderation'))).requests, [])
+
+  await app.close()
+  app = await fixture(t, databasePath)
+  const adminAfterRestart = app.client()
+  await successful(write(adminAfterRestart, '/auth/login', { username: 'qa_closure_admin', password }))
+  const { requests } = await successful(adminAfterRestart.request('/moderation'))
+  assert.deepEqual(requests.map(request => request.username), [username])
+  assert.match(requests[0].requestedAt, /^\d{4}-\d{2}-\d{2} /)
+  assert.deepEqual(Object.keys(requests[0]).sort(), ['requestedAt', 'username'])
+})
+
 test('operatör yönetici atar, yönetici profil ve gönderi şikâyetlerini inceleyebilir', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'academy-moderation-'))
   const databasePath = join(directory, 'moderation.sqlite')

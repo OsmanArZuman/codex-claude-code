@@ -10,6 +10,7 @@
 - Profil, gönderi, yorum, mesaj, klan ve klan gönderisi şikâyet edilebilir. Yönetici hesap askısı uygulayabilir. Klan görevlileri rol sınırları içinde yeniden katılımı kısıtlayabilir. Kurucu devretmeden hesabını kapatamaz.
 - Academy notları, sınav cevapları ve ayrıntılı ilerleme IndexedDB’de kalır. Kullanıcı yalnızca tamamlanan ders sayısını ve tamamladığı en yüksek seviyeyi ayrıca paylaşabilir. İzin kaldırıldığında özet profilden kaldırılır.
 - Kullanıcının yazdığı içerik metin olarak işlenir. Harici görseller kullanıcı bağlantıyı açtığında yüklenir. Tarayıcıdan kimlik, konum, kamera ve mikrofon istenmez.
+- Hesap kapatma sırasında bütün oturumların iptal edildiği ve talebin yeniden başlatma sonrasında yalnızca yönetici kuyruğunda göründüğü, izole SQLite ile doğrulandı. Kullanıcı giriş ekranında talebin inceleme durumunu görür.
 
 ## Genel yayın öncesi açık kontroller
 

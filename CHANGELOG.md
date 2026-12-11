@@ -6,6 +6,7 @@
 - Açık ve koyu temaya ortak tipografi ve renkler, dört seviyeli görsel rota ve çevrimdışı kullanılabilen özgün ana panel çizimi.
 - Mobil alt menü, klavye odağı ve hareketi azaltma tercihi. Ders tamamlama ve quiz yanıtı için metinli geri bildirim.
 - Toplulukta Türkçe gönderi araması, sadeleştirilen profil eylemleri, sohbet filtresi ve role göre açılan klan araçları.
+- Hesap kapatma talebi giriş ekranında onaylanır. Pilot HTTPS denetimi sertifika, güvenlik başlıkları ve anonim erişim sınırlarını çerez göndermeden kontrol eder.
 
 ## 3.0.0 · 9 Aralık 2026 · Yerel test
 

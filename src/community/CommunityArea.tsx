@@ -16,6 +16,7 @@ export function CommunityArea({ path, online, data }: { path: string; online: bo
   const [session, setSession] = useState<Session | null>(null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const [deactivationAccepted, setDeactivationAccepted] = useState(false)
   const sessionVersion = useRef(0)
 
   useEffect(() => {
@@ -24,7 +25,11 @@ export function CommunityArea({ path, online, data }: { path: string; online: bo
     const load = () => {
       const version = ++sessionVersion.current
       void api<Session>('/me', { signal: controller.signal }).then(value => {
-        if (!controller.signal.aborted && version === sessionVersion.current) { setSession(value); setFailed(false) }
+        if (!controller.signal.aborted && version === sessionVersion.current) {
+          setSession(value)
+          setFailed(false)
+          if (value.account) setDeactivationAccepted(false)
+        }
       }, () => {
         if (!controller.signal.aborted && version === sessionVersion.current) { setSession(null); setFailed(true) }
       })
@@ -42,10 +47,11 @@ export function CommunityArea({ path, online, data }: { path: string; online: bo
       {online && <button className="button secondary" onClick={() => { setFailed(false); setAttempt(value => value + 1) }}>Yeniden dene</button>}</div>
   </section>
   if (!session) return <p role="status">Topluluk bağlantısı kuruluyor…</p>
-  if (!session.account) return <Auth registration={session.registration} accept={replace} />
+  if (!session.account) return <Auth registration={session.registration} accept={replace} deactivationAccepted={deactivationAccepted} />
   const account = session.account
-  function replace(next: Account | null) {
+  function replace(next: Account | null, closed = false) {
     sessionVersion.current++
+    setDeactivationAccepted(closed)
     setSession(current => current && { ...current, account: next })
   }
   const sections = [
@@ -94,10 +100,14 @@ export function CommunityArea({ path, online, data }: { path: string; online: bo
   </div>
 }
 
-function Auth({ registration, accept }: { registration: Session['registration']; accept: (account: Account) => void }) {
+function Auth({ registration, accept, deactivationAccepted }: { registration: Session['registration']; accept: (account: Account) => void; deactivationAccepted: boolean }) {
   const [registering,setRegistering]=useState(false)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
+  const receipt = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (deactivationAccepted) receipt.current?.focus()
+  }, [deactivationAccepted])
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
@@ -114,6 +124,9 @@ function Auth({ registration, accept }: { registration: Session['registration'];
   return <div className="community-login">
     <section className="community-gate community-intro">
       <h1>Agent Academy Topluluğu</h1>
+      {deactivationAccepted && <p ref={receipt} tabIndex={-1} className="notice" role="status">
+        Hesabın devre dışı bırakıldı. Veri silme talebin kayda alındı ve yönetici incelemesi bekliyor.
+      </p>}
       <p>Başka öğrencilerle teknik soruları tartış, kod paylaş ve bir klanla birlikte çalış.</p>
       <p className="community-privacy-note"><LockKeyhole size={16} aria-hidden="true" /> Eğitim notların ve sınav cevapların cihazında, topluluk etkileşimlerin sunucuda saklanır.</p>
       <div className="toolbar">
@@ -135,14 +148,14 @@ function Auth({ registration, accept }: { registration: Session['registration'];
   </div>
 }
 
-function Profile({ account, data, replace }:{account:Account;data:Data;replace:(value:Account|null)=>void}) {
+function Profile({ account, data, replace }:{account:Account;data:Data;replace:(value:Account|null,closed?:boolean)=>void}) {
   const [message,setMessage]=useState('')
   const [failed,setFailed]=useState(false)
   const [busy,setBusy]=useState(false)
   const [closing,setClosing]=useState(false)
   const [changingPassword,setChangingPassword]=useState(false)
 
-  async function work(action:()=>Promise<unknown>, success:string) {
+  async function work(action:()=>Promise<unknown>, success='') {
     if (busy) return
     setBusy(true);setMessage('');setFailed(false)
     try { await action(); setMessage(success) }
@@ -206,7 +219,7 @@ function Profile({ account, data, replace }:{account:Account;data:Data;replace:(
       {closing && <form className="form" onSubmit={event=>{
         event.preventDefault()
         const form=new FormData(event.currentTarget)
-        void work(async()=>{await api('/me/deactivation',{method:'POST',body:{password:form.get('password')}});replace(null)},'Hesap kapatma talebi kaydedildi.')
+        void work(async()=>{await api('/me/deactivation',{method:'POST',body:{password:form.get('password')}});replace(null,true)})
       }}><p>Hesap hemen devre dışı kalır ve veri silme talebi yönetici incelemesine iletilir.</p>
       <label className="field">Parolanı doğrula<input name="password" type="password" required autoComplete="current-password" maxLength={128} /></label>
       <div className="toolbar"><button className="button danger" disabled={busy}>Talebi onayla</button><button className="button secondary" type="button" onClick={()=>setClosing(false)}>Vazgeç</button></div></form>}

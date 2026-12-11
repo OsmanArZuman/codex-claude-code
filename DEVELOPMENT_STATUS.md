@@ -10,8 +10,11 @@
 | Community ve Clans | Teknik sorular, gönderi arama, profil, iki bölmeli sohbet ve klan görevleri ortak görsel düzende. | `src/community/`, `server/social.mjs` |
 | Mobil gezinme | Sabit menü, açılır bölümler, kapanış ve sayfa değişiminde klavye odağı. Seviye sorusu kaydedilirken odağın korunması. | `src/main.tsx`, `src/styles.css`, `tests/browser/academy.test.ts` |
 | Kalite | Beş genişlik, açık/koyu tema, azaltılmış hareket, çevrimdışı materyaller ve mevcut temel akışlar doğrulandı. | [Test raporu](TEST_REPORT.md) |
+| Yayın hazırlığı | Hesap kapatma bildirimi ve yönetici kuyruğu, yerel TLS arkasından otomatik yayın denetimi. | `src/community/CommunityArea.tsx`, `scripts/check-pilot.mjs`, [Dağıtım](DEPLOYMENT.md) |
 
 Oyunlaştırma fikirleri [FUTURE_IDEAS.md](FUTURE_IDEAS.md) dosyasında bekliyor.
+
+Genel beta için canlı HTTPS, kalıcı ve ücretsiz depolama, destek kanalı ve hesaba ait verilerin silinmesini sonuçlandıracak süreç açık. [Açık işler](KNOWN_ISSUES.md)
 
 ## 3.0.0
 

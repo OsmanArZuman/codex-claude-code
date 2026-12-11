@@ -4,8 +4,8 @@
 
 | Alan | Açık iş |
 |---|---|
-| Genel web yayını | Ücretsiz, kalıcı diskli ve dış trafiğe kontrollü açılabilen barındırma doğrulanmadı. Canlı TLS, yedek ve geri yükleme, kötüye kullanım sınırları, moderasyon sorumlusu ve destek kanalı bekliyor. |
-| Hesap ve veri talepleri | Kapatma oturumları iptal eder ve yöneticiye talep iletir. Kalıcı silme, yedek saklama süreleri, itiraz ve veri erişim yanıtı pilot öncesi doğrulanmalı. Unutulan parola için kurtarma kanalı bulunmuyor. |
+| Genel web yayını | Pilot denetimi yerel TLS ve ters vekilde çalıştı. Canlı TLS, ücretsiz ve kalıcı disk, gerçek ortamda geri yükleme, moderasyon sorumlusu ve destek kanalı bekliyor. |
+| Hesap ve veri talepleri | Kapatma tüm oturumları iptal eder, talebi yönetici kuyruğuna alır ve kullanıcıya bildirim gösterir. Kalıcı silme, yedek saklama süreleri, itiraz ve veri erişim yanıtı pilot öncesi doğrulanmalı. Unutulan parola için kurtarma kanalı bulunmuyor. |
 | Klanlar | Kurucu kendi isteğiyle hesabını kapatmadan önce devretmeli. Kurucusu moderasyonla askıya alınan klan gizlenir. Durumun çözümü operatör incelemesi gerektirir. |
 | Uygulama mağazaları | V3 Topluluk API’si web kökeniyle çalışıyor. Kurulu Capacitor paketinde aynı sunucuya güvenli bağlantı, mağaza hesabı, fiziksel Android/iOS testleri ve mağaza kabulü açık. |
 | Mesaj ve medya | Özel mesajlar ve bildirimler sayfa açıkken periyodik güncellenir. Dosya yükleme, grup mesajı, anlık bildirim ve barındırılan görsel hizmeti sonraki kapsamda. |
