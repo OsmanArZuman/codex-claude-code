@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowRight, Bell, FolderKanban, LockKeyhole, MessageCircle, Settings, Shield, Users } from 'lucide-react'
+import { ArrowRight, Bell, ChevronDown, FolderKanban, LockKeyhole, MessageCircle, Settings, Shield, UserRound, UserRoundSearch, Users } from 'lucide-react'
 import { api, apiMessage, type Account } from './client.ts'
 import { Community } from './Community.tsx'
 import { Messages } from './Messages.tsx'
@@ -49,8 +49,11 @@ export function CommunityArea({ path, online, data }: { path: string; online: bo
     setSession(current => current && { ...current, account: next })
   }
   const sections = [
-    ['/topluluk','Topluluk',Users], ['/klanlar','Klanlar',FolderKanban], ['/mesajlar','Mesajlar',MessageCircle],
-    ['/bildirimler','Bildirimler',Bell], ['/topluluk/ayarlar','Hesabım',Settings],
+    ['/topluluk','Akış',Users], ['/klanlar','Klanlar',FolderKanban], ['/mesajlar','Mesajlar',MessageCircle],
+  ] as const
+  const accountLinks = [
+    ['/topluluk/profil/'+encodeURIComponent(account.username),'Profilim',UserRound],
+    ['/topluluk/ayarlar','Hesap ayarları',Settings],
     ...(['admin','moderator'].includes(account.role) ? [['/moderasyon','Moderasyon',Shield] as const] : []),
   ] as const
   let view: ReactNode
@@ -59,12 +62,34 @@ export function CommunityArea({ path, online, data }: { path: string; online: bo
   else if (path.startsWith('/klanlar')) view = <Clans path={path} account={account} />
   else if (path === '/bildirimler') view = <Notifications />
   else if (path === '/moderasyon') view = ['admin','moderator'].includes(account.role) ? <Moderation account={account} /> : <p className="notice">Bu ekran moderasyon yetkisi gerektiriyor.</p>
-  else view = <Community path={path} account={account} />
+  else view = <Community path={path} />
 
-  const active = sections.find(([href]) => href === path)?.[0] ?? sections.find(([href]) => path.startsWith(href + '/'))?.[0]
+  const active = sections.find(([href]) => href === path || path.startsWith(href + '/'))?.[0]
+  const accountActive = accountLinks.some(([href]) => href === path)
   return <div className="community-area" key={account.id}>
-    <nav className="community-nav" aria-label="Topluluk bölümleri">{sections.map(([href,label,Icon]) =>
-      <a key={href} href={'#'+href} aria-current={active === href ? 'page' : undefined}><Icon size={17} />{label}</a>)}</nav>
+    <nav className="community-nav" aria-label="Topluluk bölümleri">
+      <div className="community-nav-sections">{sections.map(([href,label,Icon]) => {
+        const selected = active === href && !accountActive && path !== '/topluluk/kesfet'
+        return <a key={href} href={'#'+href} aria-current={selected ? (href === path ? 'page' : 'location') : undefined}><Icon size={17} aria-hidden="true" />{label}</a>
+      })}</div>
+      <div className="community-nav-tools">
+        <a href="#/topluluk/kesfet" aria-label="Üye bul" title="Üye bul" aria-current={path === '/topluluk/kesfet' ? 'page' : undefined}><UserRoundSearch size={18} aria-hidden="true" /><span className="community-nav-caption">Üye bul</span></a>
+        <a href="#/bildirimler" aria-label="Bildirimler" title="Bildirimler" aria-current={path === '/bildirimler' ? 'page' : undefined}><Bell size={18} aria-hidden="true" /><span className="community-nav-caption">Bildirimler</span></a>
+        <details className={accountActive ? 'community-account-menu active' : 'community-account-menu'} key={path} onKeyDown={event => {
+          if (event.key === 'Escape' && event.currentTarget.open) {
+            event.currentTarget.open = false
+            event.currentTarget.querySelector('summary')?.focus()
+          }
+        }}>
+          <summary aria-label="Hesabım" title="Hesabım"><UserRound size={17} aria-hidden="true" /><span className="community-nav-caption">Hesabım</span><ChevronDown size={12} aria-hidden="true" /></summary>
+          <div className="community-account-links">{accountLinks.map(([href,label,Icon]) =>
+            <a key={href} href={'#'+href} aria-current={path === href ? 'page' : undefined} onClick={event => {
+              const menu = event.currentTarget.closest('details')
+              if (menu) menu.open = false
+            }}><Icon size={16} aria-hidden="true" />{label}</a>)}</div>
+        </details>
+      </div>
+    </nav>
     {view}
   </div>
 }
@@ -87,16 +112,16 @@ function Auth({ registration, accept }: { registration: Session['registration'];
     finally { setBusy(false) }
   }
   return <div className="community-login">
-    <section className="community-gate card article">
-      <span className="tile violet"><Users size={23} /></span><h1>Agent Academy Topluluğu</h1>
+    <section className="community-gate community-intro">
+      <h1>Agent Academy Topluluğu</h1>
       <p>Başka öğrencilerle teknik soruları tartış, kod paylaş ve bir klanla birlikte çalış.</p>
-      <p><LockKeyhole size={16} /> Eğitim notların ve sınav cevapların cihazında, topluluk etkileşimlerin sunucuda saklanır.</p>
+      <p className="community-privacy-note"><LockKeyhole size={16} aria-hidden="true" /> Eğitim notların ve sınav cevapların cihazında, topluluk etkileşimlerin sunucuda saklanır.</p>
       <div className="toolbar">
         <a href="#/kutuphane" className="text-link">Hesapsız dersleri aç <ArrowRight size={16} /></a>
         <a href="#/gizlilik" className="text-link">Gizlilik ve veriler</a>
       </div>
     </section>
-    <form className="card article form" onSubmit={submit}>
+    <form className="card article form community-login-form" onSubmit={submit}>
       <h2>{registering ? 'Hesap oluştur' : 'Topluluğa giriş yap'}</h2>
       {registering && <label className="field">Görünen ad<input name="displayName" autoComplete="nickname" maxLength={60} required /></label>}
       <label className="field">Kullanıcı adı<input name="username" autoComplete="username" minLength={3} maxLength={24} required /></label>
@@ -144,8 +169,9 @@ function Profile({ account, data, replace }:{account:Account;data:Data;replace:(
     },'Cihazından seçtiğin öğrenme özeti paylaşıldı.')
   }
 
-  return <><div className="page-heading"><h1>Topluluk hesabı</h1><p>@{account.username} · <a className="text-link" href={'#/topluluk/profil/'+encodeURIComponent(account.username)}>Profilini gör</a></p></div>
-    <form className="card article form" onSubmit={update}>
+  return <div className="community-shell community-account-page"><div className="page-heading community-feed-heading"><div><h1>Topluluk hesabı</h1><p>@{account.username}</p></div><a className="button secondary" href={'#/topluluk/profil/'+encodeURIComponent(account.username)}>Profilini gör <ArrowRight size={16} aria-hidden="true" /></a></div>
+    {message && <p className={'notice' + (failed ? ' error' : '')} role={failed ? 'alert' : 'status'}>{message}</p>}
+    <form className="card article form community-account-form" onSubmit={update}>
       <h2>Profil ve gizlilik</h2>
       <label className="field">Görünen ad<input name="displayName" defaultValue={account.displayName} maxLength={60} required /></label>
       <label className="field">Biyografi<textarea name="bio" defaultValue={account.bio} maxLength={400} rows={3} /></label>
@@ -159,9 +185,9 @@ function Profile({ account, data, replace }:{account:Account;data:Data;replace:(
       <p className="field-help">Bu seçenek kapatıldığında paylaşılan özet profilden kaldırılır.</p>
       <button className="button primary" disabled={busy}>Ayarları kaydet</button>
     </form>
-    <section className="card article"><h2>Öğrenme özeti</h2><p>Yalnızca doğruladığın seviye ve tamamladığın ders sayısı gönderilir. Toplulukta bu bilgi cihazından paylaşılan özet olarak görünür.</p>
+    <section className="card article community-account-panel"><h2>Öğrenme özeti</h2><p>Yalnızca doğruladığın seviye ve tamamladığın ders sayısı gönderilir. Toplulukta bu bilgi cihazından paylaşılan özet olarak görünür.</p>
       <button className="button secondary" disabled={busy || !account.shareLearning} onClick={publishSummary}>Öğrenme özetini gönder</button></section>
-    <section className="card article"><h2>Oturum ve veri talebi</h2>
+    <section className="card article community-account-panel"><h2>Oturum ve veri talebi</h2>
       <div className="toolbar"><button className="button secondary" disabled={busy} onClick={()=>work(async()=>{await api('/auth/logout',{method:'POST'});replace(null)},'Oturum kapatıldı.')}>Çıkış yap</button>
       {!changingPassword && <button className="button secondary" onClick={()=>{setChangingPassword(true);setClosing(false)}}>Parolayı değiştir</button>}
       {!closing && <button className="button secondary" onClick={()=>setClosing(true)}>Hesabı kapatma talebi</button>}</div>
@@ -185,8 +211,7 @@ function Profile({ account, data, replace }:{account:Account;data:Data;replace:(
       <label className="field">Parolanı doğrula<input name="password" type="password" required autoComplete="current-password" maxLength={128} /></label>
       <div className="toolbar"><button className="button danger" disabled={busy}>Talebi onayla</button><button className="button secondary" type="button" onClick={()=>setClosing(false)}>Vazgeç</button></div></form>}
     </section>
-    {message && <p className={'notice' + (failed ? ' error' : '')} role={failed ? 'alert' : 'status'}>{message}</p>}
-  </>
+  </div>
 }
 
 type Notification = {id:number;kind:string;targetId:number;actor:string;actorUsername:string;seen:number;createdAt:string}
@@ -222,12 +247,15 @@ function Notifications() {
       setItems(current=>current?.map(item=>item.id<=throughId?{...item,seen:1}:item) ?? null)
     } catch(reason) {setError(apiMessage(reason))}
   }
-  return <><div className="page-heading"><h1>Bildirimler</h1></div>
+  return <div className="community-shell"><div className="page-heading community-feed-heading"><h1>Bildirimler</h1>
+    {items?.some(item=>!item.seen)&&<button className="button secondary" onClick={read}>Görünenleri okundu işaretle</button>}</div>
     {error && <p className="notice error" role="alert">{error}</p>}
-    {!items ? <p role="status">Bildirimler yükleniyor…</p> : items.length ? <section className="card article">
-      {items.some(item=>!item.seen)&&<button className="button secondary" onClick={read}>Görünenleri okundu işaretle</button>}
-      <ul className="community-list">{items.map(item=><li key={item.id}><a className="text-link" href={notificationLink(item)}>{item.actor} {notificationNames[item.kind]??'topluluk güncellemesi yaptı'}</a>{!item.seen && <small> · Okunmadı</small>}</li>)}</ul>
-    </section> : <p>Henüz bildirim yok.</p>}</>
+    {!items ? <p role="status">Bildirimler yükleniyor…</p> : items.length ? <ul className="card community-notifications">
+      {items.map(item=><li key={item.id} data-unread={!item.seen || undefined}>
+        <a href={notificationLink(item)}><span><strong>{item.actor}</strong>{' '}{notificationNames[item.kind]??'topluluk güncellemesi yaptı'}</span><ArrowRight size={16} aria-hidden="true" /></a>
+        {!item.seen && <small>Okunmadı</small>}
+      </li>)}
+    </ul> : <p>Henüz bildirim yok.</p>}</div>
 }
 
 type Report = { id:number;type:string;excerpt:string;reason:string;status:string;owner:string;reporter:string;action:string|null }
@@ -260,8 +288,8 @@ function Moderation({account}:{account:Account}) {
     if (status===nextStatus && after===cursor) return
     setPage(null);setError('');setStatus(nextStatus);setAfter(cursor)
   }
-  return <><div className="page-heading"><h1>Moderasyon</h1><p>Yalnızca kullanıcıların açıkça şikâyet ettiği içerik bölümleri görünür.</p></div>
-    <div className="toolbar">
+  return <div className="community-shell"><div className="page-heading"><h1>Moderasyon</h1><p>Yalnızca kullanıcıların açıkça şikâyet ettiği içerik bölümleri görünür.</p></div>
+    <div className="toolbar community-moderation-tabs">
       <button className="button secondary" aria-pressed={status==='open'} disabled={busy} onClick={()=>navigate('open',null)}>Bekleyen şikâyetler</button>
       <button className="button secondary" aria-pressed={status==='closed'} disabled={busy} onClick={()=>navigate('closed',null)}>İncelenen şikâyetler</button>
     </div>
@@ -284,5 +312,5 @@ function Moderation({account}:{account:Account}) {
       <p>Bu listede veri silme talebi değerlendirme bekleyen ve devre dışı bırakılmış hesaplar var.</p>
       {page.requests.length ? <ul>{page.requests.map(item=><li key={item.username}>{item.username} · {item.requestedAt}</li>)}</ul> : <p>Bekleyen talep yok.</p>}
     </section>}
-  </>
+  </div>
 }

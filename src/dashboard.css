@@ -1,0 +1,114 @@
+.dashboard { display: grid; gap: clamp(28px, 3.5vw, 49px); }
+.dashboard-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
+  align-items: center;
+  gap: clamp(22px, 3.4vw, 54px);
+}
+.dashboard-intro { min-width: 0; padding-block: 12px; }
+.dashboard-intro h1 {
+  max-width: 12ch;
+  font-size: clamp(2.8rem, 4.55vw, 4.65rem);
+  line-height: .99;
+  text-wrap: balance;
+  letter-spacing: -.059em;
+}
+.dashboard-intro > p { max-width: 40ch; margin-top: 17px; color: var(--muted); font-size: clamp(.97rem, 1.2vw, 1.15rem); }
+.dashboard-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 21px; margin-top: 23px; }
+.dashboard-actions .button { min-height: 47px; padding-inline: 16px; }
+.dashboard-actions .text-link { min-height: 43px; }
+.first-lesson-caption { display: flex; align-items: center; gap: 8px; margin-top: 15px; color: var(--muted); font-size: .82rem; }
+.first-lesson-caption svg { color: var(--accent); }
+.dashboard-illustration {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 16px;
+  background: #2344d4;
+}
+
+.dashboard-heading { margin-bottom: 15px; }
+.dashboard-heading h2, .dashboard-shortcuts h2 { font-size: clamp(1.55rem, 2.3vw, 2rem); }
+.dashboard-heading .text-link { min-height: 38px; white-space: nowrap; }
+
+.dashboard-stages {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 13px;
+  overflow: clip;
+}
+.dashboard-stages li + li { border-inline-start: 1px solid var(--line); }
+.dashboard-stages a {
+  position: relative;
+  display: flex;
+  height: 100%;
+  min-height: 146px;
+  flex-direction: column;
+  align-items: start;
+  justify-content: center;
+  gap: 4px;
+  padding: 18px;
+  border-block-start: 3px solid transparent;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.dashboard-stages a:is(:hover, [aria-current='step']) { background: var(--level-tint); border-block-start-color: var(--level-ink); }
+.dashboard-stages a:focus-visible { outline-offset: -4px; }
+.stage-top { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; }
+.stage-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: var(--level-tint); color: var(--level-ink); }
+.dashboard-stages a[aria-current='step'] .stage-icon { background: var(--card); }
+.stage-number { font-size: .77rem; color: var(--level-ink); font-weight: 800; }
+.dashboard-stages strong { font: 740 clamp(1rem, 1.52vw, 1.32rem)/1.15 var(--display); overflow-wrap: anywhere; }
+.stage-status { font-size: .79rem; color: var(--muted); }
+.dashboard-stages progress { max-width: 125px; height: 4px; margin-block: 4px -8px; background: var(--card); color: var(--level-ink); }
+.dashboard-stages progress::-webkit-progress-bar { background: var(--card); }
+.dashboard-stages progress::-webkit-progress-value { background: var(--level-ink); }
+.dashboard-stages progress::-moz-progress-bar { background: var(--level-ink); }
+
+.dashboard-shortcut-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px; margin-top: 12px; }
+.dashboard-shortcut-list a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  min-height: 74px;
+  padding: 15px 2px 2px;
+  border-top: 1px solid var(--line);
+}
+.dashboard-shortcut-list a:hover { color: var(--accent); }
+.dashboard-shortcut-list svg { color: var(--accent); }
+.dashboard-shortcut-list strong { display: block; font-weight: 800; }
+.dashboard-shortcut-list small { display: block; margin-top: 5px; color: var(--muted); font-size: .82rem; line-height: 1.5; }
+.dashboard-records { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(350px, 100%), 1fr)); }
+.dashboard-records section { min-width: 0; }
+.dashboard-records ul { list-style: none; padding: 0; margin: 9px 0 0; }
+.dashboard-records li { border-block-start: 1px solid var(--line); padding: 8px 0; }
+.dashboard-records :is(time, small) { display: block; margin-top: 3px; color: var(--muted); font-size: .82rem; }
+.dashboard-records summary { cursor: pointer; color: var(--accent); font-weight: 750; }
+
+@media (max-width: 1150px) {
+  .dashboard-stages a { padding-inline: 13px; }
+}
+@media (max-width: 740px) {
+  .dashboard-hero { grid-template-columns: 1fr; gap: 15px; }
+  .dashboard-intro { padding-block: 2px; }
+  .dashboard-intro h1 { max-width: 16ch; font-size: clamp(2.45rem, 7.8vw, 3.8rem); }
+  .dashboard-intro > p { margin-top: 12px; }
+  .dashboard-actions { margin-top: 15px; gap: 6px 15px; }
+  .first-lesson-caption { margin-top: 10px; }
+  .dashboard-illustration { max-height: 305px; aspect-ratio: 1.85; border-radius: 11px; }
+  .dashboard-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-stages li:nth-child(odd) { border-inline-start: 0; }
+  .dashboard-stages li:nth-child(n + 3) { border-block-start: 1px solid var(--line); }
+  .dashboard-stages a { min-height: 118px; padding: 12px; }
+  .stage-top { margin-bottom: 3px; }
+  .stage-icon { height: 30px; width: 30px; }
+  .stage-icon svg { width: 17px; height: 17px; }
+  .dashboard-shortcut-list { grid-template-columns: 1fr; gap: 0; }
+}

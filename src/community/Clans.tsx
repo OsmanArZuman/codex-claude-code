@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, ClipboardList, ExternalLink, Megaphone, Plus, RefreshCw, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, ExternalLink, Megaphone, Plus, RefreshCw, Search, Target, Users } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { api, type Account } from './client.ts'
 import { ReportControl, timeLabel } from './Messages.tsx'
@@ -35,7 +35,7 @@ type Action = (suffix: string, method: 'POST' | 'PATCH' | 'DELETE', body: unknow
 const joinLabels: Record<JoinMode, string> = { open: 'Herkese açık', request: 'Başvuru ile', invite: 'Davet ile' }
 const roles: Record<Role, string> = { owner: 'Kurucu', admin: 'Yönetici', moderator: 'Moderatör', member: 'Üye' }
 const roleRank: Record<Role, number> = { member: 1, moderator: 2, admin: 3, owner: 4 }
-const coverLabels: Record<Cover, string> = { indigo: 'Mor', teal: 'Yeşil', rose: 'Pembe', amber: 'Kehribar' }
+const coverLabels: Record<Cover, string> = { indigo: 'Kobalt', teal: 'Yeşil', rose: 'Gül', amber: 'Toprak' }
 
 function errorText(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback
@@ -220,10 +220,10 @@ function ClanDiscovery() {
       <div><h1>Klanlar</h1><p>Ortak öğrenme hedefi olan ekipleri keşfet.</p></div>
       <a href="#/klanlar/yeni" className="button primary"><Plus size={17} aria-hidden="true" /> Klan oluştur</a>
     </header>
-    <form className="card team-section team-form team-filters" onSubmit={search}>
+    <form className="team-form team-filters" onSubmit={search}>
       <label>Klan ara <input name="q" type="search" maxLength={80} placeholder="Ada veya ilgi alanına göre ara" /></label>
       <label><span id="team-discovery-mode">Üyelik türü</span><select name="mode" aria-labelledby="team-discovery-mode"><option value="">Tüm türler</option>{Object.entries(joinLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-      <button className="button secondary">Ara</button>
+      <button className="button secondary"><Search size={16} aria-hidden="true" /> Ara</button>
     </form>
     {loading && <p role="status">Klanlar yükleniyor…</p>}
     {error && <p role="alert" className="notice error">{error}</p>}
@@ -241,24 +241,23 @@ function ClanDiscovery() {
       </ul>
     </section>}
     {!loading && result?.clans.length === 0 && <p className="notice">{filters.q || filters.mode ? 'Aramana uyan klan bulunamadı.' : 'Henüz klan oluşturulmadı.'}</p>}
-    <div className="team-clan-grid">
-      {result?.clans.map(clan => <article key={clan.id} className="card team-clan-card">
-        <div className={'team-cover team-cover-' + (clan.cover ?? 'indigo')} aria-hidden="true"><span className="team-avatar">{clanInitials(clan)}</span></div>
+    {!!result?.clans.length && <div className="team-clan-grid">
+      {result.clans.map(clan => <article key={clan.id} className={'card team-clan-card team-cover-' + (clan.cover ?? 'indigo')}>
         <div className="team-clan-copy">
-          <h2><a className="text-link" href={'#/klanlar/' + clan.id}>{clan.name}</a></h2>
-          {clan.slug && <small>@{clan.slug}</small>}
+          <div className="team-person team-clan-title">
+            <span className="team-avatar" aria-hidden="true">{clanInitials(clan)}</span>
+            <div><h2><a href={'#/klanlar/' + clan.id}>{clan.name} <ArrowRight size={16} aria-hidden="true" /></a></h2>{clan.slug && <small>@{clan.slug}</small>}</div>
+          </div>
           {clan.description && <p className="team-preserve">{clan.description}</p>}
-          <div className="team-actions">
-            <span className="team-pill">{joinLabels[clan.joinMode]}</span>
-            <span className="team-pill">{clan.memberCount} üye</span>
-            {clan.interest && <span className="team-pill">{clan.interest}</span>}
+          <div className="team-clan-facts"><span><Users size={15} aria-hidden="true" /> {clan.memberCount} üye</span><span>{joinLabels[clan.joinMode]}</span>{clan.interest && <span>{clan.interest}</span>}</div>
+          <div className="team-between team-clan-footer">
             {clan.membership?.status === 'active' && <span className="team-pill">{roles[clan.membership.role]}</span>}
             {clan.membership?.status === 'pending' && <span className="team-pill">Başvuru bekliyor</span>}
             {clan.joinRestricted && <span className="team-pill">Katılım kısıtlandı</span>}
           </div>
         </div>
       </article>)}
-    </div>
+    </div>}
   </>
 }
 
@@ -284,7 +283,9 @@ function MemberActions({ member, currentRole, busy, act }: { member: Member; cur
   const canManage = roleRank[currentRole] >= roleRank.moderator && roleRank[currentRole] > roleRank[member.role]
   if (!canManage) return null
 
-  return <div className="team-membership-actions">
+  return <details className="team-report team-role-actions">
+    <summary>Üyeyi yönet<span className="sr-only">: {name}</span></summary>
+    <div className="team-membership-actions">
     {(currentRole === 'owner' || currentRole === 'admin') && <form className="team-actions" onSubmit={event => {
       event.preventDefault()
       const role = String(new FormData(event.currentTarget).get('role'))
@@ -297,18 +298,22 @@ function MemberActions({ member, currentRole, busy, act }: { member: Member; cur
     </form>}
     <ConfirmAction label="Üyeyi çıkar" prompt={name + ' klan üyeliğinden çıkarılacak. Katılım kısıtlaması kaldırılana kadar yeniden katılamaz.'} busy={busy} onConfirm={() => act('/members/' + id, 'DELETE', undefined, 'Üye çıkarıldı ve katılımı kısıtlandı.')} />
     {currentRole === 'owner' && <ConfirmAction label="Kurucu rolünü devret" prompt={name + ' klanın yeni kurucusu olacak.'} busy={busy} onConfirm={() => act('/owner', 'POST', { userId: id }, 'Kurucu rolü devredildi.')} />}
-  </div>
+    </div>
+  </details>
 }
 
 function ClanMembers({ data, account, busy, act }: { data: ClanState; account: Account; busy: boolean; act: Action }) {
   const role = data.membership?.role
   return <section className="card team-section" aria-labelledby="team-clan-members">
-    <h2 id="team-clan-members"><Users size={18} aria-hidden="true" /> Üyeler</h2>
+    <div className="team-between team-section-title"><h2 id="team-clan-members"><Users size={18} aria-hidden="true" /> Üyeler</h2><span className="team-detail-count">{data.clan.memberCount}</span></div>
     <ul className="team-list team-rows">
       {data.members.map(member => <li key={member.profile.id}>
         <div className="team-between">
-          <a className="text-link" href={profileLink(member.profile)}>{profileLabel(member.profile)}</a>
-          <span className="team-pill">{roles[member.role]}</span>
+          <div className="team-person">
+            <span className="team-roster-avatar" aria-hidden="true">{Array.from(profileLabel(member.profile))[0]?.toLocaleUpperCase('tr-TR')}</span>
+            <div><a className="text-link" href={profileLink(member.profile)}>{profileLabel(member.profile)}</a><small>@{member.profile.username}</small></div>
+          </div>
+          <span className={'team-pill team-role-' + member.role}>{roles[member.role]}</span>
         </div>
         {role && member.profile.id !== account.id && <MemberActions member={member} currentRole={role} busy={busy} act={act} />}
       </li>)}
@@ -354,20 +359,20 @@ function ClanPosts({ data, role, account, busy, act }: { data: ClanState; role: 
     const body = String(data.get('body') ?? '').trim()
     if (body && await act('/posts', 'POST', { body, kind: data.get('kind') === 'announcement' ? 'announcement' : 'post' }, 'Gönderi paylaşıldı.')) form.reset()
   }
-  return <section className="card team-section" aria-labelledby="team-clan-posts">
-    <h2 id="team-clan-posts">Gönderiler ve duyurular</h2>
-    <form className="team-form" onSubmit={publish}>
+  return <section className="card team-section team-clan-posts" aria-labelledby="team-clan-posts">
+    <h2 id="team-clan-posts"><Megaphone size={19} aria-hidden="true" /> Gönderiler ve duyurular</h2>
+    <form className="team-form team-clan-composer" onSubmit={publish}>
       {moderates && <label><span id="team-post-kind">Gönderi türü</span><select name="kind" aria-labelledby="team-post-kind"><option value="post">Gönderi</option><option value="announcement">Duyuru</option></select></label>}
-      <label>Klan gönderisi <textarea required name="body" rows={3} maxLength={2000} /></label>
+      <label>Klan gönderisi <textarea required name="body" rows={2} maxLength={2000} /></label>
       <button className="button primary" disabled={busy}>Gönderi paylaş</button>
     </form>
     {data.posts.length ? <ul className="team-list team-rows">
-      {data.posts.map(post => <li key={post.id}>
+      {data.posts.map(post => <li key={post.id} className={post.kind === 'announcement' ? 'team-announcement' : undefined}>
         <div className="team-between">
           <a className="text-link" href={profileLink(post.author)}>{profileLabel(post.author)}</a>
           <time dateTime={post.createdAt}>{timeLabel(post.createdAt)}</time>
         </div>
-        {post.kind === 'announcement' && <span className="team-pill"><Megaphone size={13} aria-hidden="true" /> Duyuru</span>}
+        {post.kind === 'announcement' && <span className="team-announcement-label"><Megaphone size={15} aria-hidden="true" /> Duyuru</span>}
         <p className="team-preserve">{post.body}</p>
         {post.author.id !== account.id && <ReportControl type="clan-post" id={post.id} label="Gönderiyi bildir" />}
         {(post.author.id === account.id || moderates && roleRank[role] > roleRank[memberRoles.get(post.author.id) ?? 'member']) && <ConfirmAction label="Gönderiyi kaldır" prompt="Gönderi klandan kaldırılacak." busy={busy} onConfirm={() => act('/posts/' + post.id, 'DELETE', undefined, 'Gönderi kaldırıldı.')} />}
@@ -385,18 +390,22 @@ function ClanTasks({ tasks, moderates, account, busy, act }: { tasks: ClanTask[]
     const description = String(data.get('description') ?? '').trim()
     if (title && await act('/tasks', 'POST', { title, description }, 'Görev eklendi.')) form.reset()
   }
-  return <section className="card team-section" aria-labelledby="team-clan-tasks">
-    <h2 id="team-clan-tasks"><ClipboardList size={18} aria-hidden="true" /> Takım görevleri</h2>
-    {moderates && <form className="team-form" onSubmit={create}>
-      <label>Görev başlığı <input name="title" required maxLength={120} /></label>
-      <label>Görev açıklaması <textarea name="description" rows={2} maxLength={1200} /></label>
-      <button className="button secondary" disabled={busy}>Görev ekle</button>
-    </form>}
+  const done = tasks.filter(task => task.completed).length
+  return <section className="card team-section team-clan-tasks" aria-labelledby="team-clan-tasks">
+    <div className="team-between team-section-title"><h2 id="team-clan-tasks"><ClipboardList size={18} aria-hidden="true" /> Takım görevleri</h2>{!!tasks.length && <span className="team-detail-count" aria-label={`${tasks.length} görevden ${done} tamamlandı`}>{done}/{tasks.length}</span>}</div>
+    {moderates && <details className="team-report">
+      <summary><Plus size={15} aria-hidden="true" /> Yeni görev</summary>
+      <form className="team-form" onSubmit={create}>
+        <label>Görev başlığı <input name="title" required maxLength={120} /></label>
+        <label>Görev açıklaması <textarea name="description" rows={2} maxLength={1200} /></label>
+        <button className="button secondary" disabled={busy}>Görev ekle</button>
+      </form>
+    </details>}
     {tasks.length ? <ul className="team-list team-rows">
       {tasks.map(task => <li key={task.id}>
         <div className="team-between">
           <h3>{task.title}</h3>
-          {task.completed && <span className="team-pill"><CheckCircle2 size={15} aria-hidden="true" /> Tamamlandı</span>}
+          {task.completed && <span className="team-task-complete"><CheckCircle2 size={15} aria-hidden="true" /> Tamamlandı</span>}
         </div>
         {task.description && <p className="team-preserve">{task.description}</p>}
         {(!task.completed || moderates || task.completedBy === account.id) && <button type="button" className="button secondary" disabled={busy}
@@ -509,44 +518,50 @@ function ClanDetail({ id, account }: { id: number; account: Account }) {
   const projectUrl = clan && allowedProject(clan.projectUrl)
 
   return <>
-    <header className="page-heading team-between">
-      <div>
-        <a className="text-link" href="#/klanlar"><ArrowLeft size={15} aria-hidden="true" /> Klanlara dön</a>
-        <h1>{clan?.name || 'Klan'}</h1>
-      </div>
-      <button className="button secondary" type="button" disabled={busy} onClick={() => setReload(value => value + 1)}><RefreshCw size={15} aria-hidden="true" /> Klana ait bilgileri yenile</button>
-    </header>
+    <div className="team-between team-clan-toolbar">
+      <a className="text-link" href="#/klanlar"><ArrowLeft size={15} aria-hidden="true" /> Klanlara dön</a>
+      <button className="icon-button" type="button" aria-label="Klana ait bilgileri yenile" title="Klana ait bilgileri yenile" disabled={busy} onClick={() => setReload(value => value + 1)}><RefreshCw size={16} aria-hidden="true" /></button>
+    </div>
     {error && <p role="alert" className="notice error">{error}</p>}
     {message && <p role="status" className="notice">{message}</p>}
+    {!clan && <h1>Klan</h1>}
     {!clan && !error && <p role="status">Klan yükleniyor…</p>}
     {data && clan && <>
-      <section className="card team-clan-card" aria-label="Klan bilgileri">
-        <div className={'team-cover team-cover-' + (clan.cover ?? 'indigo')} aria-hidden="true"><span className="team-avatar">{clanInitials(clan)}</span></div>
+      <section className={'card team-clan-card team-clan-hero team-cover-' + (clan.cover ?? 'indigo')} aria-label="Klan bilgileri">
         <div className="team-clan-copy">
-          <div className="team-actions">
-            {clan.slug && <strong>@{clan.slug}</strong>}
-            <span className="team-pill">{joinLabels[clan.joinMode]}</span>
-            <span className="team-pill">{clan.memberCount} üye</span>
-            {clan.interest && <span className="team-pill">{clan.interest}</span>}
-            {member && <span className="team-pill">{roles[membership.role]}</span>}
+          <div className="team-between team-clan-head">
+            <div className="team-person team-clan-title">
+              <span className="team-avatar" aria-hidden="true">{clanInitials(clan)}</span>
+              <div><h1>{clan.name}</h1>{clan.slug && <small>@{clan.slug}</small>}</div>
+            </div>
+            <div className="team-actions"><MembershipActions clan={clan} membership={membership} act={act} busy={busy} /></div>
+          </div>
+          <div className="team-clan-facts">
+            <span><Users size={16} aria-hidden="true" /> {clan.memberCount} üye</span>
+            <span>{joinLabels[clan.joinMode]}</span>
+            {clan.interest && <span>{clan.interest}</span>}
+            {member && <span className={'team-pill team-role-' + membership.role}>{roles[membership.role]}</span>}
             {membership?.status === 'pending' && <span className="team-pill">Başvuru bekliyor</span>}
           </div>
           {clan.description && <p className="team-preserve">{clan.description}</p>}
-          {clan.goal && <div><h2>Ortak öğrenme hedefi</h2><p className="team-preserve">{clan.goal}</p></div>}
-          {clan.rules && <div><h2>Klan kuralları</h2><p className="team-preserve">{clan.rules}</p></div>}
-          {projectUrl && <a className="text-link" href={projectUrl} target="_blank" rel="noopener noreferrer">Ortak proje bağlantısını aç <ExternalLink size={15} aria-hidden="true" /></a>}
-          <div className="team-actions"><MembershipActions clan={clan} membership={membership} act={act} busy={busy} /></div>
-          {clan.ownerId !== account.id && <ReportControl type="clan" id={clan.id} label="Klanı bildir" />}
+          {clan.goal && <div className="team-clan-goal"><Target size={19} aria-hidden="true" /><div><h2>Ortak öğrenme hedefi</h2><p className="team-preserve">{clan.goal}</p></div></div>}
+          <div className="team-clan-links">
+            {clan.rules && <details className="team-report" open={!member}><summary>Klan kuralları</summary><p className="team-preserve">{clan.rules}</p></details>}
+            {projectUrl && <a className="text-link" href={projectUrl} target="_blank" rel="noopener noreferrer">Ortak proje bağlantısını aç <ExternalLink size={15} aria-hidden="true" /></a>}
+            {clan.ownerId !== account.id && <ReportControl type="clan" id={clan.id} label="Klanı bildir" />}
+          </div>
         </div>
       </section>
-      {member && <>
+      {member && <div className="team-clan-content">
         <ClanPosts data={data} role={membership.role} account={account} busy={busy} act={act} />
-        <ClanTasks tasks={data.tasks} moderates={moderates} account={account} busy={busy} act={act} />
-        <ClanMembers data={data} account={account} busy={busy} act={act} />
-      </>}
-      {moderates && <ClanRequests requests={data.requests} busy={busy} act={act} />}
-      {moderates && !!data.restrictions?.length && <ClanRestrictions restrictions={data.restrictions} busy={busy} act={act} />}
-      {manages && <ClanSettings clan={clan} busy={busy} act={act} />}
+        <div className="team-clan-side">
+          <ClanTasks tasks={data.tasks} moderates={moderates} account={account} busy={busy} act={act} />
+          <ClanMembers data={data} account={account} busy={busy} act={act} />
+          {moderates && <ClanRequests requests={data.requests} busy={busy} act={act} />}
+          {moderates && !!data.restrictions?.length && <ClanRestrictions restrictions={data.restrictions} busy={busy} act={act} />}
+          {manages && <ClanSettings clan={clan} busy={busy} act={act} />}
+        </div>
+      </div>}
     </>}
   </>
 }

@@ -1,5 +1,19 @@
 # Agent Academy test raporu
 
+## 3.1.0 · 11 Aralık 2026
+
+| Kontrol | Sonuç | Kapsam |
+|---|---|---|
+| Üretim derlemesi | Geçti | TypeScript, Vite, çevrimdışı paket ve yeni görsel varlıklar. |
+| `npm test` | 41/41 | Mevcut öğrenme, API ve izin senaryoları ile Türkçe gönderi aramasında kategori, sayfalama ve görünürlük sınırları. |
+| `npm run test:browser` | 8/8 | Academy ilerleme, 20 soruluk test, yedekleme, çevrimdışı ders ve video. İki hesapla topluluk, mesaj ve klan akışları. |
+| Klavye ve çevrimdışı varlıklar | Geçti | 360 pikselde menü açma, Escape, anında yeniden açma ve hedef sayfa odağı. 768’den 1024 piksele geçince menü kapanıyor. Seviye cevabı odağını, çevrimdışı ana panel çizimini ve yazı tipini koruyor. |
+| Görsel denetim | Geçti | On ekran 360, 390, 768, 1024 ve 1440 pikselde incelendi. Yatay taşma görülmedi. 1440 piksel açık ve 390 piksel koyu tema ekran görüntüleri önceki sürümle karşılaştırıldı. |
+| Erişilebilirlik | Temel otomatik kontroller geçti | On ekranda iki tema için axe WCAG A/AA. Chromium’da azaltılmış hareket tercihi ve gerçek klavye kontrolleri doğrulandı. |
+| Bağımlılık denetimi | 0 bildirim | `npm audit` sonucu. |
+
+İlk kontrolde mobil menü kapanınca odağın yanlış öğeye dönmesi ve seviye sorusu kaydedilirken odağın kaybolması görüldü. İki durum düzeltildi ve tarayıcı regresyon testine alındı. Gerçek ekran okuyucu ve fiziksel cihaz sonuçları bekliyor.
+
 ## 3.0.0 · 9 Aralık 2026
 
 | Kontrol | Sonuç | Kapsam |

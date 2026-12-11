@@ -39,10 +39,12 @@ async function session(t: TestContext, width = 1280) {
   return { context, page }
 }
 
-async function open(page: Page, route: string, heading: string) {
+async function open(page: Page, route: string, heading: string | RegExp) {
   await page.goto(origin + '/#' + route)
   await page.getByRole('heading', { level: 1, name: heading, exact: true }).waitFor()
 }
+
+const dashboardTitle = /^(Kodlama ajanlarıyla üretmeye başla|Kaldığın yerden devam et)\.$/
 
 async function workOffline(page: Page) {
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null && Boolean(document.querySelector('.network-state')?.textContent?.includes('Çevrimdışı hazır')))
@@ -83,6 +85,41 @@ test('katalog, dört seviyeyi ve bütün ders yollarını açar', { timeout: 35_
   }
 })
 
+test('mobil menü ve seviye sorusu klavye odağını korur', { timeout: 30_000 }, async t => {
+  const { page } = await session(t, 360)
+  await open(page, '/', dashboardTitle)
+  const opener = page.getByRole('button', { name: 'Diğer', exact: true })
+  const menu = page.getByRole('dialog', { name: 'Diğer bölümler', exact: true })
+  await opener.focus()
+  await page.keyboard.press('Enter')
+  await menu.getByRole('link', { name: 'Ana panel', exact: true }).and(page.locator(':focus')).waitFor()
+  await page.keyboard.press('Escape')
+  await opener.and(page.locator(':focus')).waitFor()
+  await page.keyboard.press('Enter')
+  const settings = menu.getByRole('link', { name: 'Ayarlar ve yedekleme', exact: true })
+  await settings.focus()
+  await page.keyboard.press('Enter')
+  await page.getByRole('heading', { level: 1, name: 'Ayarlar ve yedekleme' }).waitFor()
+  await page.locator('main:focus').waitFor()
+
+  await page.setViewportSize({ width: 768, height: 900 })
+  await opener.click()
+  await menu.waitFor()
+  await page.setViewportSize({ width: 1024, height: 900 })
+  await menu.waitFor({ state: 'hidden' })
+  await page.getByRole('navigation', { name: 'Ana menü', exact: true }).waitFor()
+  await page.locator('main:focus').waitFor()
+
+  await open(page, '/seviye-testi', 'Seviye belirleme')
+  await page.getByRole('button', { name: 'Teste başla', exact: true }).click()
+  const answer = page.getByRole('radio', { name: questions[0].options[0], exact: true })
+  await answer.focus()
+  await page.keyboard.press('Space')
+  await answer.and(page.locator(':checked:focus')).waitFor()
+  await page.locator('fieldset[aria-busy="false"]').waitFor()
+  assert.ok(await answer.evaluate(input => input === document.activeElement))
+})
+
 test('çevrimdışı ileri seviye dersi, quiz, görev ve öğrenme geçmişi kalıcıdır', { timeout: 45_000 }, async t => {
   const { page } = await session(t)
   const lesson = lessonsForLevel(3)[1]
@@ -99,7 +136,7 @@ test('çevrimdışı ileri seviye dersi, quiz, görev ve öğrenme geçmişi kal
   await page.getByText('Son puan: 0/' + lesson.quiz.length, { exact: false }).waitFor()
   assert.ok(await page.getByText(lesson.quiz[0].explanation, { exact: false }).isVisible())
 
-  await open(page, '/', 'Öğrenmeye hoş geldin!')
+  await open(page, '/', dashboardTitle)
   const gap = page.getByRole('link', { name: lesson.objectives[0], exact: true })
   assert.equal(await gap.getAttribute('href'), '#/ders/' + lesson.id)
   await gap.click()
@@ -123,7 +160,7 @@ test('çevrimdışı ileri seviye dersi, quiz, görev ve öğrenme geçmişi kal
   await page.getByRole('heading', { level: 1, name: lesson.exercise.title, exact: true }).waitFor()
   for (const check of lesson.exercise.checks) assert.ok(await page.getByRole('checkbox', { name: check, exact: true }).isChecked())
 
-  await open(page, '/', 'Öğrenmeye hoş geldin!')
+  await open(page, '/', dashboardTitle)
   const history = page.getByRole('region', { name: 'Öğrenme geçmişi', exact: true })
   await history.getByRole('link', { name: 'Ders tamamlandı · ' + lesson.title, exact: true }).waitFor()
   await history.getByRole('link', { name: 'Görev tamamlandı · ' + lesson.title, exact: true }).waitFor()
@@ -147,17 +184,24 @@ async function createNote(page: Page, title: string, tags: string, body: string)
 
 test('mobil ve çevrimdışı defterde etiket düzenlenir, yedek yeni profile geri yüklenir', { timeout: 50_000 }, async t => {
   const { page } = await session(t, 390)
-  await open(page, '/', 'Öğrenmeye hoş geldin!')
+  await open(page, '/', dashboardTitle)
   await workOffline(page)
-  const menu = page.getByRole('button', { name: 'Menüyü aç', exact: true })
+  await page.locator('.dashboard-illustration').evaluate((image: HTMLImageElement) => image.decode())
+  assert.equal(await page.evaluate(async () => {
+    await document.fonts.ready
+    return [...document.fonts].some(font => font.family === 'Manrope' && font.status === 'loaded')
+  }), true, 'Arayüz yazı tipi çevrimdışı paketten yüklenmeli')
+  const menu = page.getByRole('button', { name: 'Diğer', exact: true })
   await menu.focus()
   await page.keyboard.press('Enter')
   await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Ana panel')
   await page.keyboard.press('Escape')
-  assert.equal(await menu.getAttribute('aria-expanded'), 'false')
+  await menu.and(page.locator('[aria-expanded="false"]')).waitFor()
+  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Diğer')
   await page.keyboard.press('Enter')
   await page.getByRole('navigation', { name: 'Ana menü', exact: true }).getByRole('link', { name: 'Öğrenme defteri', exact: true }).click()
   await page.getByRole('heading', { level: 1, name: 'Öğrenme defteri', exact: true }).waitFor()
+  await page.waitForFunction(() => document.activeElement === document.querySelector('main'))
   await createNote(page, noteTitle, '#İZİN, Git, İZİN', plainTextMarker)
   await createNote(page, 'İkinci not', 'test', 'Arama için farklı etiket')
   assert.equal(await page.locator('[data-academy-probe]').count(), 0)
@@ -229,7 +273,7 @@ test('mobil ve çevrimdışı defterde etiket düzenlenir, yedek yeni profile ge
 
 test('20 soruluk yerleştirme önerisi uygulama kanıtıyla yükselir', { timeout: 45_000 }, async t => {
   const { page } = await session(t)
-  await open(page, '/', 'Öğrenmeye hoş geldin!')
+  await open(page, '/', dashboardTitle)
   await page.getByRole('link', { name: 'Seviyeni belirle', exact: true }).click()
   await page.getByRole('button', { name: 'Teste başla', exact: true }).click()
 

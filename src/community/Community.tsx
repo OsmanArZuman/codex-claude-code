@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, CircleHelp, CodeXml, ExternalLink, Flag, Heart, Leaf, Link2, MessageCircle, Orbit, Plus, Search, Sparkles, Terminal, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, ChevronDown, CircleHelp, CodeXml, ExternalLink, Flag, Heart, Leaf, Link2, MessageCircle, Orbit, Plus, Search, Shield, Sparkles, Terminal } from 'lucide-react'
 import { normalizeTags, tagInputError } from '../note-tags.ts'
 import { copyText } from '../native.ts'
-import { api, type Account } from './client.ts'
+import { api } from './client.ts'
 import './community-feed.css'
 
 const base = '#/topluluk'
@@ -33,7 +33,7 @@ type Comment = {
 }
 type PostPage = { posts: Post[]; nextCursor: number | string | null }
 type PostDetails = { post: Post; comments: Comment[]; nextCommentCursor: number | string | null }
-type ProfileDetails = { profile: Profile; projects: Post[]; clans?: { slug: string; name: string }[] }
+type ProfileDetails = { profile: Profile; projects: Post[]; clans?: { id: number; slug: string; name: string }[] }
 type ComposerValues = { title: string; body: string; category: Category; kind: Kind; tags: string; image: string }
 
 const postLink = (id: number) => `${base}/gonderi/${id}`
@@ -214,37 +214,40 @@ function Composer({ post, initialKind, onSave, onCancel }: {
     <label className="field">Metin<textarea required disabled={busy} value={draft.body} rows={7} maxLength={12000}
       onChange={event => setDraft({ ...draft, body: event.target.value })} /></label>
     <p className="community-hint"><CodeXml size={15} aria-hidden="true" /> Kod örneğini ayrı satırlarda üç ters tırnak arasına alabilirsin. Kişisel veri ve erişim anahtarı paylaşma.</p>
-    <label className="field">Etiketler<input disabled={busy} maxLength={1024} value={draft.tags} placeholder="git, test"
-      onChange={event => setDraft({ ...draft, tags: event.target.value })} /></label>
-    <label className="field">Görsel bağlantısı <span className="community-hint">İsteğe bağlı HTTPS adresi</span>
-      <input type="url" disabled={busy} maxLength={1000} value={draft.image}
-        onChange={event => setDraft({ ...draft, image: event.target.value })} />
-    </label>
+    <details className="community-composer-options" open={Boolean(post?.tags.length || post?.image)}>
+      <summary>Etiket ve görsel ekle <ChevronDown size={14} aria-hidden="true" /></summary>
+      <label className="field">Etiketler<input disabled={busy} maxLength={1024} value={draft.tags} placeholder="git, test"
+        onChange={event => setDraft({ ...draft, tags: event.target.value })} /></label>
+      <label className="field">Görsel bağlantısı <span className="community-hint">İsteğe bağlı HTTPS adresi</span>
+        <input type="text" inputMode="url" disabled={busy} maxLength={1000} value={draft.image}
+          onChange={event => setDraft({ ...draft, image: event.target.value })} />
+      </label>
+    </details>
     <ErrorMessage message={error} />
     <div className="toolbar"><button className="button primary" disabled={busy}>{post ? 'Değişiklikleri kaydet' : 'Paylaş'}</button>
       <button type="button" className="button secondary" disabled={busy} onClick={onCancel}>Vazgeç</button></div>
   </form>
 }
 
-function PostActions({ post, onUpdate }: { post: Post; onUpdate: (post: Post) => void }) {
+function PostActions({ post, detailed, onUpdate }: { post: Post; detailed: boolean; onUpdate: (post: Post) => void }) {
   const { run, busy, error } = useAction()
   const [shared, setShared] = useState<'copied' | 'manual' | null>(null)
   const link = new URL(postLink(post.id), location.href).href
   return <div>
-    <div className="toolbar community-actions">
+    <div className="toolbar community-actions community-reactions">
       <button type="button" className="button secondary" aria-pressed={post.liked} disabled={busy} onClick={() => void run(async () => {
         const result = await api<{ liked: boolean; likeCount: number }>('/posts/' + post.id + '/like', { method: post.liked ? 'DELETE' : 'POST' })
         onUpdate({ ...post, ...result })
-      })}><Heart size={16} aria-hidden="true" /> Beğeni · {post.likeCount}</button>
-      <a className="button secondary" href={postLink(post.id)}><MessageCircle size={16} aria-hidden="true" /> Yorum · {post.commentCount}</a>
+      })}><Heart size={16} aria-hidden="true" /><span className="community-reaction-label">Beğeni</span> <span>{post.likeCount}</span></button>
+      {!detailed && <a className="button secondary" href={postLink(post.id)}><MessageCircle size={16} aria-hidden="true" /><span className="community-reaction-label">{post.kind === 'question' ? 'Yanıt' : 'Yorum'}</span> <span>{post.commentCount}</span></a>}
       <button type="button" className="button secondary" aria-pressed={post.saved} disabled={busy} onClick={() => void run(async () => {
         const result = await api<{ saved: boolean }>('/posts/' + post.id + '/save', { method: post.saved ? 'DELETE' : 'POST' })
         onUpdate({ ...post, ...result })
       })}><Bookmark size={16} aria-hidden="true" /> {post.saved ? 'Kaydedildi' : 'Kaydet'}</button>
-      <button type="button" className="button secondary" onClick={async () => {
+      <button type="button" className="button secondary community-share" aria-label="Bağlantıyı kopyala" title="Bağlantıyı kopyala" onClick={async () => {
         try { await copyText(link); setShared('copied') }
         catch { setShared('manual') }
-      }}><Link2 size={16} aria-hidden="true" /> Bağlantıyı kopyala</button>
+      }}><Link2 size={16} aria-hidden="true" /></button>
     </div>
     <ErrorMessage message={error} />
     {shared === 'copied' && <p className="community-status" role="status">Gönderi bağlantısı kopyalandı.</p>}
@@ -254,10 +257,13 @@ function PostActions({ post, onUpdate }: { post: Post; onUpdate: (post: Post) =>
 
 function PostCard({ post, detailed = false, onUpdate }: { post: Post; detailed?: boolean; onUpdate: (post: Post) => void }) {
   const image = httpsLink(post.image)
-  return <article className="card article community-post">
+  return <article className={'card article community-post' + (detailed ? ' community-post-detail' : '')} data-kind={post.kind}>
     <div className="community-post-top">
       <ProfileName person={post.author} date={post.createdAt} />
-      <div className="community-marks"><span>{kinds[post.kind]} · {categories[post.category]}</span>
+      <div className="community-marks">
+        {post.kind === 'question' && <span className="community-question"><CircleHelp size={15} aria-hidden="true" /> Teknik soru</span>}
+        {post.kind !== 'question' && post.kind !== 'post' && <span>{kinds[post.kind]}</span>}
+        <span>{categories[post.category]}</span>
         {post.solutionId !== null && <span className="community-solved"><Check size={14} aria-hidden="true" /> Çözüldü</span>}</div>
     </div>
     {detailed ? <h1>{post.title}</h1> : <h2><a href={postLink(post.id)}>{post.title}</a></h2>}
@@ -266,33 +272,60 @@ function PostCard({ post, detailed = false, onUpdate }: { post: Post; detailed?:
     {post.tags.length > 0 && <ul className="community-tags" aria-label="Gönderi etiketleri">
       {post.tags.map(tag => <li key={tag}>#{tag}</li>)}
     </ul>}
-    <PostActions post={post} onUpdate={onUpdate} />
+    <PostActions post={post} detailed={detailed} onUpdate={onUpdate} />
   </article>
 }
 
 function Feed({ scope, questions }: { scope: Scope; questions: boolean }) {
   const [category, setCategory] = useState<Category | ''>('')
   const [compose, setCompose] = useState(false)
+  const [searchInput, setSearchInput] = useState('')
+  const [search, setSearch] = useState('')
   const filters = new URLSearchParams({ scope })
   if (category) filters.set('category', category)
+  if (search) filters.set('q', search)
   if (questions) filters.set('kind', 'question')
   const endpoint = '/posts?' + filters
   const resource = useResource<PostPage>(endpoint)
   const { run, busy, error } = useAction()
   const title = questions ? 'Soru-cevap' : scope === 'following' ? 'Takip ettiklerin' : scope === 'saved' ? 'Kaydedilenler' : 'Topluluk akışı'
+  const active = questions ? base + '/soru' : scope === 'following' ? base + '/takip' : scope === 'saved' ? base + '/kaydedilenler' : base
+  const feedTabs = [[base, 'Tümü'], [base + '/soru', 'Sorular'], [base + '/takip', 'Takip'], [base + '/kaydedilenler', 'Kaydedilenler']]
+
+  function findPosts(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const query = searchInput.trim()
+    if (query === search) resource.refresh()
+    else setSearch(query)
+  }
+
   return <>
-    <div className="page-heading"><h1>{title}</h1></div>
-    <div className="toolbar community-filters">
-      <label className="field">Kategoriye göre filtrele<select value={category} onChange={event => setCategory(event.target.value as Category | '')}>
-        <option value="">Tüm kategoriler</option>{Object.entries(categories).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-      </select></label>
+    <div className="page-heading community-feed-heading">
+      <h1>{title}</h1>
       {scope === 'all' && !compose && <button type="button" className="button primary" onClick={() => setCompose(true)}><Plus size={17} aria-hidden="true" />
         {questions ? 'Soru sor' : 'Yeni gönderi'}</button>}
     </div>
     {compose && <Composer initialKind={questions ? 'question' : 'post'} onCancel={() => setCompose(false)} onSave={post => { location.hash = postLink(post.id) }} />}
+    <div className="community-feed-tools">
+      <nav className="community-feed-tabs" aria-label="Gönderi akışları">
+        {feedTabs.map(([href, label]) => <a key={href} href={href} aria-current={href === active ? 'page' : undefined}>{label}</a>)}
+      </nav>
+      <form className="community-filters" role="search" aria-label="Gönderi arama" onSubmit={findPosts}>
+        <div className="community-post-search">
+          <label className="search"><Search size={17} aria-hidden="true" />
+            <input aria-label="Gönderilerde ara" type="search" maxLength={80} placeholder="Gönderilerde ara" value={searchInput} onChange={event => setSearchInput(event.target.value)} />
+          </label>
+          <button className="button secondary">Ara</button>
+        </div>
+        <label className="field"><span className="sr-only">Kategoriye göre filtrele</span><select value={category} onChange={event => setCategory(event.target.value as Category | '')}>
+          <option value="">Tüm kategoriler</option>{Object.entries(categories).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select></label>
+      </form>
+      {search && <p className="community-search-status"><span>“{search}” için sonuçlar</span><button type="button" className="button secondary" onClick={() => { setSearchInput(''); setSearch('') }}>Aramayı temizle</button></p>}
+    </div>
     {!resource.data ? <ResourceProblem error={resource.error} refresh={resource.refresh} /> : <>
       {resource.data.posts.length === 0 && <p className="card article">
-        {scope === 'saved' ? 'Kaydedilmiş gönderin yok.' : scope === 'following' ? 'Takip ettiğin kişilerden gösterilecek gönderi yok.' : 'Bu filtreye uygun gönderi bulunamadı.'}
+        {search || category ? 'Aramana uygun gönderi bulunamadı.' : scope === 'saved' ? 'Kaydedilmiş gönderin yok.' : scope === 'following' ? 'Takip ettiğin kişilerden gösterilecek gönderi yok.' : 'Henüz gönderi yok.'}
       </p>}
       <div className="community-list">{resource.data.posts.map(post => <PostCard key={post.id} post={post} onUpdate={updated => {
         resource.update(page => ({ ...page, posts: page.posts.flatMap(item => item.id !== updated.id ? [item] : scope === 'saved' && !updated.saved ? [] : [updated]) }))
@@ -511,7 +544,7 @@ function ProfileBadges({ personId }: { personId: number }) {
   const resource = useResource<{ badges: { label: string; origin: string }[] }>('/badges/' + personId)
   if (resource.error) return <p className="community-status">Rozetler alınamadı. <button className="button secondary" type="button" onClick={resource.refresh}>Tekrar dene</button></p>
   if (!resource.data?.badges.length) return null
-  return <section className="community-detail-tools" aria-label="Rozetler"><h2>Rozetler</h2>
+  return <section className="community-profile-section" aria-label="Rozetler"><h2>Rozetler</h2>
     <ul className="community-tags">{resource.data.badges.map(badge => <li key={badge.label}>
       <strong>{badge.label}</strong><span className="community-badge-origin">{badge.origin}</span>
     </li>)}</ul>
@@ -528,51 +561,64 @@ function ProfileView({ username }: { username: string }) {
   const { profile, projects, clans } = resource.data
   const github = httpsLink(profile.github)
   const interests = Array.isArray(profile.interests) ? profile.interests : profile.interests?.split(',').map(item => item.trim()).filter(Boolean)
+  const canInteract = !profile.isSelf && !profile.isBlocked
+  const canShowLearning = profile.learningLevel != null || profile.lessonCount != null
+
   return <>
     <div className="card article community-profile">
-      <div className="community-post-top">
-        <div className="community-profile-name"><AuthorAvatar person={profile} /><div><h1>{profile.displayName || profile.username}</h1><p>@{profile.username}</p></div></div>
-        {profile.isSelf && <a className="button secondary" href={base + '/ayarlar'}>Profili düzenle</a>}
+      <div className="community-profile-head">
+        <div className="community-profile-name">
+          <AuthorAvatar person={profile} />
+          <div><h1>{profile.displayName || profile.username}</h1><p>@{profile.username}</p></div>
+        </div>
+        <div className="toolbar community-profile-actions">
+          {profile.isSelf && <a className="button secondary" href={base + '/ayarlar'}>Profili düzenle</a>}
+          {canInteract && <>
+            <button type="button" className={'button ' + (profile.isFollowing ? 'secondary' : 'primary')} disabled={busy} aria-pressed={profile.isFollowing} onClick={() => void run(async () => {
+              const { following } = await api<{ following: boolean }>(endpoint + '/follow', { method: profile.isFollowing ? 'DELETE' : 'POST' })
+              resource.update(current => {
+                const count = current.profile.followerCount + Number(following) - Number(current.profile.isFollowing)
+                return { ...current, profile: { ...current.profile, isFollowing: following, followerCount: Math.max(0, count) } }
+              })
+            })}>{profile.isFollowing ? 'Takibi bırak' : 'Takip et'}</button>
+            <a className="button secondary" href={'#/mesajlar/' + profile.id}><MessageCircle size={16} aria-hidden="true" /> Mesaj gönder</a>
+          </>}
+          {!profile.isSelf && profile.isBlocked && <Unblock person={profile} onUnblock={() => resource.refresh()} />}
+        </div>
       </div>
-      {profile.bio && <p>{profile.bio}</p>}
-      <ProfileBadges personId={profile.id} />
+      {profile.bio && <p className="community-profile-bio">{profile.bio}</p>}
+      {github && new URL(github).hostname === 'github.com' && <ExternalLinkButton url={github}>GitHub profili</ExternalLinkButton>}
       {!!interests?.length && <ul className="community-tags" aria-label="İlgi alanları">{interests.map((interest, index) => <li key={index}>{interest}</li>)}</ul>}
-      <div className="toolbar community-detail-tools">
-        <a className="button secondary" href={profileLink(profile.username) + '/takipciler'}>Takipçiler · {profile.followerCount}</a>
-        <a className="button secondary" href={profileLink(profile.username) + '/takip-edilenler'}>Takip edilenler · {profile.followingCount}</a>
+      <div className="community-profile-stats">
+        <a href={profileLink(profile.username) + '/takipciler'}><strong>{profile.followerCount}</strong> Takipçi</a>
+        <a href={profileLink(profile.username) + '/takip-edilenler'}><strong>{profile.followingCount}</strong> Takip edilen</a>
       </div>
-      {(profile.learningLevel != null || profile.lessonCount != null) && <div className="notice"><strong>{profile.learningLevel != null ? `Tamamlanan en yüksek seviye ${profile.learningLevel}` : 'Paylaşılan öğrenme özeti'}</strong>
+      {canShowLearning && <div className="community-profile-section">
+        <h2>Öğrenme özeti</h2>
+        {profile.learningLevel != null && <p>Tamamlanan en yüksek seviye: {profile.learningLevel}</p>}
         {profile.lessonCount != null && <p>{profile.lessonCount} ders tamamladı.</p>}
       </div>}
-      <div className="toolbar community-detail-tools">
-        {github && new URL(github).hostname === 'github.com' && <ExternalLinkButton url={github}>GitHub profili</ExternalLinkButton>}
-        {!profile.isSelf && !profile.isBlocked && <>
-          <button type="button" className="button primary" disabled={busy} aria-pressed={profile.isFollowing} onClick={() => void run(async () => {
-            const { following } = await api<{ following: boolean }>(endpoint + '/follow', { method: profile.isFollowing ? 'DELETE' : 'POST' })
-            resource.update(current => {
-              const count = current.profile.followerCount + Number(following) - Number(current.profile.isFollowing)
-              return { ...current, profile: { ...current.profile, isFollowing: following, followerCount: Math.max(0, count) } }
-            })
-          })}>{profile.isFollowing ? 'Takibi bırak' : 'Takip et'}</button>
-          <a className="button secondary" href={'#/mesajlar/' + profile.id}><MessageCircle size={16} aria-hidden="true" /> Mesaj gönder</a>
-          <button type="button" className="button secondary" disabled={busy || confirm} onClick={() => setConfirm(true)}>Engelle</button>
-        </>}
-        {!profile.isSelf && profile.isBlocked && <Unblock person={profile} onUnblock={() => resource.refresh()} />}
-      </div>
-      {!profile.isSelf && !profile.isBlocked && <Report key={profile.id} target="profile" id={profile.id} />}
-      {confirm && <div className="notice"><p>{profile.displayName || profile.username} engellensin mi?</p>
+      <ProfileBadges personId={profile.id} />
+      {canInteract && <details className="community-profile-safety">
+        <summary><Shield size={16} aria-hidden="true" /> Güvenlik seçenekleri <ChevronDown size={14} aria-hidden="true" /></summary>
         <div className="toolbar">
-          <button type="button" className="button danger" disabled={busy} onClick={() => void run(async () => {
-            await api(endpoint + '/block', { method: 'POST' })
-            location.hash = base + '/engellenenler'
-          })}>Engellemeyi onayla</button>
-          <button type="button" className="button secondary" disabled={busy} onClick={() => setConfirm(false)}>Vazgeç</button>
+          <button type="button" className="button secondary" disabled={busy || confirm} onClick={() => setConfirm(true)}>Engelle</button>
+          <Report key={profile.id} target="profile" id={profile.id} />
         </div>
-      </div>}
-      <ErrorMessage message={error} />
+        {confirm && <div className="notice"><p>{profile.displayName || profile.username} engellensin mi?</p>
+          <div className="toolbar">
+            <button type="button" className="button danger" disabled={busy} onClick={() => void run(async () => {
+              await api(endpoint + '/block', { method: 'POST' })
+              location.hash = base + '/engellenenler'
+            })}>Engellemeyi onayla</button>
+            <button type="button" className="button secondary" disabled={busy} onClick={() => setConfirm(false)}>Vazgeç</button>
+          </div>
+        </div>}
+      </details>}
     </div>
+    <ErrorMessage message={error} />
     {!!clans?.length && <section className="card article community-detail-tools"><h2>Klanlar</h2>
-      <ul>{clans.map(clan => <li key={clan.slug}>{clan.name}</li>)}</ul>
+      <ul>{clans.map(clan => <li key={clan.id}><a className="text-link" href={'#/klanlar/' + clan.id}>{clan.name} <ArrowRight size={15} aria-hidden="true" /></a></li>)}</ul>
     </section>}
     <section className="community-detail-tools" aria-labelledby="comm-profile-projects">
       <h2 id="comm-profile-projects">Paylaşılan projeler</h2>
@@ -587,17 +633,8 @@ function pathSegment(value?: string) {
   try { return decodeURIComponent(value ?? '') } catch { return '' }
 }
 
-export function Community({ path, account }: { path: string; account: Account }) {
+export function Community({ path }: { path: string }) {
   const [, section, key, sub] = path.split('/').filter(Boolean)
-  const own = profileLink(account.username)
-  const navigation = [
-    [base, 'Akış', MessageCircle],
-    [base + '/soru', 'Soru-cevap', CircleHelp],
-    [base + '/takip', 'Takip akışı', Users],
-    [base + '/kaydedilenler', 'Kaydedilenler', Bookmark],
-    [base + '/kesfet', 'Keşfet', Search],
-    [own, 'Profilim', Users],
-  ] as const
   let content: ReactNode
   if (section === 'kesfet') content = <People key="explore" />
   else if (section === 'engellenenler') content = <People key="blocked" blocked />
@@ -610,12 +647,5 @@ export function Community({ path, account }: { path: string; account: Account })
   } else if (!section || section === 'soru' || section === 'takip' || section === 'kaydedilenler') {
     content = <Feed key={section ?? 'all'} scope={section === 'takip' ? 'following' : section === 'kaydedilenler' ? 'saved' : 'all'} questions={section === 'soru'} />
   } else content = <><h1>Topluluk sayfası bulunamadı</h1><a className="text-link community-back" href={base}>Akışa dön <ArrowRight size={16} aria-hidden="true" /></a></>
-  return <div className="community-shell">
-    <nav className="community-navigation" aria-label="Topluluk menüsü">
-      {navigation.map(([href, name, Icon]) => <a key={href} href={href} aria-current={'#' + path === href ? 'page' : undefined}>
-        <Icon size={16} aria-hidden="true" />{name}
-      </a>)}
-    </nav>
-    {content}
-  </div>
+  return <div className="community-shell">{content}</div>
 }

@@ -1,5 +1,12 @@
 # Agent Academy sürüm değişiklikleri
 
+## 3.1.0 · 11 Aralık 2026
+
+- Ana panel, kütüphane, ders, seviye testi, laboratuvar, topluluk, profil, mesaj, klan ve ayar ekranları yeniden düzenlendi.
+- Açık ve koyu temaya ortak tipografi ve renkler, dört seviyeli görsel rota ve çevrimdışı kullanılabilen özgün ana panel çizimi.
+- Mobil alt menü, klavye odağı ve hareketi azaltma tercihi. Ders tamamlama ve quiz yanıtı için metinli geri bildirim.
+- Toplulukta Türkçe gönderi araması, sadeleştirilen profil eylemleri, sohbet filtresi ve role göre açılan klan araçları.
+
 ## 3.0.0 · 9 Aralık 2026 · Yerel test
 
 - Topluluk profilleri, davetli kayıt, takip ve engelleme, arama, kaydedilenler, sekiz gönderi türü ve teknik soru-cevapta çözüm seçimi.

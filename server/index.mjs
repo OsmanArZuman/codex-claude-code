@@ -15,7 +15,7 @@ const project = fileURLToPath(new URL('../',import.meta.url))
 const staticTypes = new Map(Object.entries({
   '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8',
   '.txt':'text/plain; charset=utf-8', '.vtt':'text/vtt; charset=utf-8', '.mp4':'video/mp4', '.pdf':'application/pdf',
-  '.png':'image/png', '.webmanifest':'application/manifest+json',
+  '.png':'image/png', '.webp':'image/webp', '.woff2':'font/woff2', '.webmanifest':'application/manifest+json',
 }))
 const local = new Set(['localhost','127.0.0.1','[::1]'])
 const csp = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"

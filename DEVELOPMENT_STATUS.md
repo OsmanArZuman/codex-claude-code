@@ -1,5 +1,20 @@
 # Agent Academy geliştirme durumu
 
+**3.1.0 · 11 Aralık 2026 · UX/UI yeniden tasarımı**
+
+9 Aralık’taki kesintiden kalan arayüz değişiklikleri `agent-academy-v3` dalında, `ddbc1c5` üzerine devam ettirildi. On ekranın önceki ve sonraki sürümü tarayıcıda karşılaştırıldı. [Tasarım ve ekran denetimi](docs/ux-ui.md)
+
+| Alan | Sonuç | Başlıca dosyalar |
+|---|---|---|
+| Ana panel ve Academy | Sıradaki adım, dört seviyeli rota, dar okuma alanı, görev grupları ve düzenlenen ayarlar. Yeni çizim ve Türkçe yazı tipleri çevrimdışı pakette. | `src/Dashboard.tsx`, `src/LearningPath.tsx`, `src/academy-content.css`, `public/identity/` |
+| Community ve Clans | Teknik sorular, gönderi arama, profil, iki bölmeli sohbet ve klan görevleri ortak görsel düzende. | `src/community/`, `server/social.mjs` |
+| Mobil gezinme | Sabit menü, açılır bölümler, kapanış ve sayfa değişiminde klavye odağı. Seviye sorusu kaydedilirken odağın korunması. | `src/main.tsx`, `src/styles.css`, `tests/browser/academy.test.ts` |
+| Kalite | Beş genişlik, açık/koyu tema, azaltılmış hareket, çevrimdışı materyaller ve mevcut temel akışlar doğrulandı. | [Test raporu](TEST_REPORT.md) |
+
+Oyunlaştırma fikirleri [FUTURE_IDEAS.md](FUTURE_IDEAS.md) dosyasında bekliyor.
+
+## 3.0.0
+
 **3.0.0 · 9 Aralık 2026 · Yerel web sürümü**
 
 | Sistem | Uygulanan ve yerelde doğrulanan işlevler | Durum |

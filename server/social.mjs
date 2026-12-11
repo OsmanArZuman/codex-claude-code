@@ -64,6 +64,12 @@ function visibleContent(alias) {
   return `${alias}.hidden = 0 AND ${alias}.deleted_at IS NULL`
 }
 
+function foldTurkish(column) {
+  const folded = [['İ', 'i'], ['I', 'ı'], ['Ç', 'ç'], ['Ğ', 'ğ'], ['Ö', 'ö'], ['Ş', 'ş'], ['Ü', 'ü']]
+    .reduce((expression, [upper, lower]) => `replace(${expression}, '${upper}', '${lower}')`, column)
+  return `lower(${folded})`
+}
+
 const postSelect = `
   SELECT u.*, p.id AS post_id, p.author_id, p.title, p.body, p.category, p.kind, p.tags, p.image,
          p.created_at AS post_created_at, p.updated_at AS post_updated_at,
@@ -249,6 +255,8 @@ function listPosts({ db, user, query }) {
   const scope = query.get('scope') || 'all'
   const category = query.get('category') || 'all'
   const kind = query.get('kind') || 'all'
+  // Post text often mixes Turkish and English tool names, such as Git and GIT.
+  const search = text(query.get('q') ?? '', 'Arama', 80, true).toLocaleLowerCase('tr').replaceAll('ı', 'i')
   if (!scopes.has(scope) || (category !== 'all' && !categories.has(category)) || (kind !== 'all' && !kinds.has(kind))) {
     fail(400, 'Akış filtresi geçersiz.')
   }
@@ -259,6 +267,8 @@ function listPosts({ db, user, query }) {
       AND ($before IS NULL OR p.id < $before)
       AND ($category = 'all' OR p.category = $category)
       AND ($kind = 'all' OR p.kind = $kind)
+      AND ($search = '' OR instr(replace(${foldTurkish('p.title')}, 'ı', 'i'), $search) > 0
+        OR instr(replace(${foldTurkish('p.body')}, 'ı', 'i'), $search) > 0)
       AND ($scope != 'following' OR EXISTS (
         SELECT 1 FROM follows f WHERE f.follower_id = $viewer AND f.followed_id = p.author_id
       ))
@@ -266,7 +276,7 @@ function listPosts({ db, user, query }) {
         SELECT 1 FROM post_saves s WHERE s.post_id = p.id AND s.user_id = $viewer
       ))
       ORDER BY p.id DESC LIMIT $count
-  `).all({ viewer, before, category, kind, scope, count: limit + 1 })
+  `).all({ viewer, before, category, kind, scope, search, count: limit + 1 })
   const posts = rows.slice(0, limit).map(row => postView(row, viewer))
   return { posts, nextCursor: rows.length > limit ? posts.at(-1).id : null }
 }
@@ -361,8 +371,6 @@ function listPeople({ db, user, query }) {
   if (!['all', 'blocked', 'suggested'].includes(scope)) fail(400, 'Kullanıcı filtresi geçersiz.')
   const search = text(query.get('q') ?? '', 'Arama', 80, true)
   const searchPattern = term => '%' + term.replace(/[\\%_]/g, '\\$&') + '%'
-  const foldedName = [['İ', 'i'], ['I', 'ı'], ['Ç', 'ç'], ['Ğ', 'ğ'], ['Ö', 'ö'], ['Ş', 'ş'], ['Ü', 'ü']]
-    .reduce((column, [upper, lower]) => `replace(${column}, '${upper}', '${lower}')`, 'u.display_name')
   const audience = scope === 'blocked'
     ? 'u.disabled = 0 AND EXISTS (SELECT 1 FROM blocks b WHERE b.blocker_id = $viewer AND b.blocked_id = u.id)'
     : visibleUser('u')
@@ -370,7 +378,7 @@ function listPeople({ db, user, query }) {
     WHERE ${audience}
       AND ($scope != 'suggested' OR (u.id != $viewer AND is_following = 0))
       AND ($search = '' OR lower(u.username) LIKE $usernamePattern ESCAPE '\\'
-        OR lower(${foldedName}) LIKE $displayPattern ESCAPE '\\')
+        OR ${foldTurkish('u.display_name')} LIKE $displayPattern ESCAPE '\\')
     ORDER BY u.username LIMIT 50
   `).all({ viewer, scope, search, usernamePattern: searchPattern(search.toLowerCase()), displayPattern: searchPattern(search.toLocaleLowerCase('tr')) })
   return { people: rows.map(row => personView(row, viewer, scope === 'blocked')) }

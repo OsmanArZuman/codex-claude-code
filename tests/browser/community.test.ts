@@ -84,6 +84,15 @@ test('tarayıcıda kayıt, takip, gönderi ve yorum çalışır; Academy çevrim
   await page.getByText(newBody, { exact: true }).first().waitFor()
   assert.equal(await page.locator('[data-community-probe]').count(), 0, 'Gönderi metni HTML olarak yorumlanmamalı')
 
+  await page.goto(origin + '/#/topluluk')
+  await page.getByRole('heading', { name: peerTitle, exact: true }).waitFor()
+  await field(page, 'Gönderilerde ara').fill('ÖZNİTELİK')
+  await button(page, 'Ara').click()
+  await page.getByRole('heading', { name: newTitle, exact: true }).waitFor()
+  assert.equal(await page.getByRole('heading', { name: peerTitle, exact: true }).count(), 0)
+  await button(page, 'Aramayı temizle').click()
+  await page.getByRole('heading', { name: peerTitle, exact: true }).waitFor()
+
   await page.goto(origin + '/#/topluluk/gonderi/' + post.id)
   await page.getByRole('heading', { name: peerTitle, exact: true }).waitFor()
   const comment = 'QA tarayıcısından açıklamalı yanıt'

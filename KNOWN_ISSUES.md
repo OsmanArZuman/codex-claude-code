@@ -1,6 +1,6 @@
 # Agent Academy açık işler ve sınırlamalar
 
-## 3.0.0 · 9 Aralık 2026
+## 3.1.0 · 11 Aralık 2026
 
 | Alan | Açık iş |
 |---|---|

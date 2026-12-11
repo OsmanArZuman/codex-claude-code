@@ -51,6 +51,28 @@ test('uses stable feed pagination, post kinds, topic filters, tags and optional 
   assert.deepEqual(request(3, 'GET', 'posts', {}, 'before=' + first.nextCursor).posts.map(item => item.id), [project.id, question.id])
 })
 
+test('searches visible feed titles and bodies with literal Turkish text, filters and pagination', t => {
+  const { db, publish, request } = community(t)
+  const first = publish(2, { title: 'IŞIK %_ notları', category: 'terminal', kind: 'question' })
+  const second = publish(1, { body: 'GIT testinde ışık %_ kullanıldı.', category: 'terminal', kind: 'question' })
+  publish(2, { title: 'Işık %_ yazısı', category: 'projects', kind: 'project' })
+  publish(1, { title: 'Işık %_ genel', category: 'terminal', kind: 'post' })
+  const hidden = publish(3, { title: 'Işık %_ gizli', category: 'terminal', kind: 'question' })
+  db.prepare('UPDATE posts SET hidden = 1 WHERE id = ?').run(hidden.id)
+  const query = new URLSearchParams({ q: 'ışık %_', category: 'terminal', kind: 'question', limit: '1' })
+  const page = request(1, 'GET', 'posts', {}, query).posts
+  assert.deepEqual(page.map(item => item.id), [second.id])
+  query.set('before', String(second.id))
+  assert.deepEqual(request(1, 'GET', 'posts', {}, query).posts.map(item => item.id), [first.id])
+  request(1, 'POST', 'people/bugra/block')
+  assert.deepEqual(request(1, 'GET', 'posts', {}, query).posts, [])
+  const literal = request(1, 'GET', 'posts', {}, 'q=%25_').posts
+  assert.equal(literal.length, 2)
+  assert.ok(literal.every(post => (post.title + post.body).includes('%_')))
+  assert.deepEqual(request(1, 'GET', 'posts', {}, 'q=git').posts.map(post => post.id), [second.id])
+  assert.throws(() => request(1, 'GET', 'posts', {}, new URLSearchParams({ q: 'a'.repeat(81) })), status(400))
+})
+
 test('enforces owner writes, comment parent boundaries, question solution and safe delete', t => {
   const { db, publish, request } = community(t)
   const question = publish(1, { kind: 'question' })
